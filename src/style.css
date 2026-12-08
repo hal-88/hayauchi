@@ -3762,3 +3762,589 @@ svg.flip {
   background: #e9dcf7;
   color: #7a4bb0;
 }
+
+/* ---- イナズマ決戦（1文字の早押し） ---- */
+.iz-play {
+  width: 100%;
+}
+.iz-stage {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 200px;
+  max-height: 58vh;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.7fr) minmax(0, 1fr);
+  align-items: center;
+  background: linear-gradient(180deg, #10142e 0%, #1d2450 66%, #2b2542 66%, #191628 100%);
+  border: 3px solid #0b0e22;
+  border-radius: var(--radius);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+  overflow: hidden;
+  color: #fff;
+}
+.iz-stage.shake {
+  animation: shake 0.22s;
+}
+.iz-glow {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle at 50% 46%, rgba(255, 225, 77, 0.5), rgba(255, 225, 77, 0) 52%);
+  opacity: 0;
+  pointer-events: none;
+}
+.iz-stage[data-phase='signal'] .iz-glow {
+  opacity: 1;
+}
+.iz-stage[data-phase='hit'] .iz-glow {
+  opacity: 0.3;
+  transition: opacity 0.4s;
+}
+.iz-stage.frozen .iz-letter {
+  opacity: 0.45;
+}
+.iz-side {
+  position: relative;
+  z-index: 1;
+  height: 100%;
+  display: flex;
+  justify-content: center;
+  align-items: flex-end;
+  padding-bottom: 5%;
+}
+.iz-ninja,
+.iz-dummy {
+  height: min(64%, 32vh);
+  width: auto;
+  overflow: visible;
+  filter: drop-shadow(0 6px 0 rgba(0, 0, 0, 0.35));
+  transition: transform 0.12s;
+}
+.iz-stage[data-phase='wait'] .iz-ninja {
+  transform: translateY(3px) scale(0.97);
+}
+.iz-stage[data-phase='foul'] .iz-side.l .iz-ninja {
+  transform: rotate(-8deg);
+}
+/* 名前と点（決闘） */
+.iz-tag {
+  position: absolute;
+  top: 8%;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  white-space: nowrap;
+  font-weight: 800;
+}
+.iz-tag b {
+  font-size: clamp(15px, 2.6vh, 20px);
+}
+.iz-pips {
+  font-size: clamp(20px, 3.6vh, 28px);
+  letter-spacing: 4px;
+  color: #ffe14d;
+  line-height: 1;
+}
+.iz-hint {
+  margin: 0;
+  text-align: center;
+  font-weight: 700;
+  font-size: 14px;
+  color: #fff;
+  opacity: 0.85;
+}
+.iz-center {
+  position: relative;
+  z-index: 1;
+  text-align: center;
+}
+.iz-no,
+.iz-kamae {
+  font-family: var(--brush);
+  font-size: clamp(34px, 8vh, 60px);
+}
+.iz-kamae {
+  color: #c9d0f2;
+  animation: iz-breath 1.6s ease-in-out infinite;
+}
+@keyframes iz-breath {
+  50% {
+    opacity: 0.45;
+  }
+}
+.iz-letter {
+  display: block;
+  font-family: var(--mono);
+  font-weight: 800;
+  font-size: clamp(110px, 30vh, 230px);
+  line-height: 1;
+  color: #ffe14d;
+  text-shadow: 0 0 24px rgba(255, 225, 77, 0.8), 0 6px 0 #a56a00;
+}
+.iz-plus {
+  min-height: 1.4em;
+  font-weight: 800;
+  color: #ffb0a3;
+}
+.iz-time {
+  animation: pop 0.25s ease-out;
+}
+.iz-time b {
+  font-family: var(--mono);
+  font-size: clamp(60px, 15vh, 120px);
+  line-height: 1;
+}
+.iz-time small {
+  font-size: 22px;
+  font-weight: 800;
+  margin-left: 4px;
+}
+.iz-word {
+  min-height: 1.5em;
+  font-family: var(--brush);
+  font-size: clamp(22px, 4.4vh, 34px);
+  color: #ffe14d;
+}
+.iz-word small {
+  display: block;
+  font-family: var(--font);
+  font-size: 13px;
+  font-weight: 700;
+  color: #ffb0a3;
+}
+.iz-stage[data-phase='timeup'] .iz-word,
+.iz-time.lost,
+.iz-word.lost {
+  color: #9fb0e8;
+}
+.iz-foul-msg {
+  font-family: var(--brush);
+  font-size: clamp(40px, 9vh, 70px);
+  color: #ff8a78;
+}
+.iz-foul-msg small {
+  display: block;
+  font-family: var(--font);
+  font-size: 18px;
+  font-weight: 800;
+}
+
+/* 手裏剣を投げて当てる：--sx→--ex（横）・--sy（高さ）は inazuma.js の strike() が入れる */
+.iz-shuriken {
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 3;
+  width: 64px;
+  height: 64px;
+  margin: -32px 0 0 -32px;
+  opacity: 0;
+  pointer-events: none;
+  filter: drop-shadow(0 0 8px rgba(255, 255, 255, 0.9));
+}
+.iz-shuriken svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.iz-stage[data-win] .iz-shuriken {
+  animation: iz-fly 0.15s linear both, iz-fade 0.25s ease-out 0.5s forwards;
+}
+.iz-stage[data-win] .iz-shuriken svg {
+  animation: iz-spin 0.15s linear both;
+}
+@keyframes iz-fly {
+  from {
+    opacity: 1;
+    transform: translate(var(--sx), var(--sy)) scale(0.7);
+  }
+  to {
+    opacity: 1;
+    transform: translate(var(--ex), var(--sy)) scale(1);
+  }
+}
+@keyframes iz-spin {
+  to {
+    transform: rotate(1035deg);
+  }
+}
+@keyframes iz-fade {
+  to {
+    opacity: 0;
+  }
+}
+/* 手裏剣のうしろにのこる光のすじ */
+.iz-trail {
+  position: absolute;
+  z-index: 2;
+  left: var(--tl);
+  top: var(--sy);
+  width: var(--tw);
+  height: 10px;
+  margin-top: -5px;
+  border-radius: 5px;
+  opacity: 0;
+  pointer-events: none;
+}
+.iz-stage[data-win='l'] .iz-trail {
+  background: linear-gradient(90deg, rgba(255, 255, 255, 0), #fff7c2 70%, #fff);
+  transform-origin: 0 50%;
+  animation: iz-trail 0.38s ease-out both;
+}
+.iz-stage[data-win='r'] .iz-trail {
+  background: linear-gradient(270deg, rgba(255, 255, 255, 0), #fff7c2 70%, #fff);
+  transform-origin: 100% 50%;
+  animation: iz-trail 0.38s ease-out both;
+}
+@keyframes iz-trail {
+  0% {
+    opacity: 1;
+    transform: scaleX(0);
+  }
+  40% {
+    opacity: 1;
+    transform: scaleX(1);
+  }
+  100% {
+    opacity: 0;
+    transform: scaleX(1) scaleY(0.2);
+  }
+}
+/* 当たった所の火花 */
+.iz-burst {
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 2;
+  width: 220px;
+  height: 220px;
+  margin: -110px 0 0 -110px;
+  background: radial-gradient(circle, #fff 0 22%, #ffe14d 45%, #ff9a3d 100%);
+  clip-path: polygon(50.0% 0.0%, 56.2% 31.0%, 79.4% 9.5%, 66.2% 38.2%, 97.6% 34.5%, 70.0% 50.0%, 97.6% 65.5%, 66.2% 61.8%, 79.4% 90.5%, 56.2% 69.0%, 50.0% 100.0%, 43.8% 69.0%, 20.6% 90.5%, 33.8% 61.8%, 2.4% 65.5%, 30.0% 50.0%, 2.4% 34.5%, 33.8% 38.2%, 20.6% 9.5%, 43.8% 31.0%);
+  opacity: 0;
+  pointer-events: none;
+}
+.iz-stage.struck .iz-burst {
+  animation: iz-burst 0.36s ease-out both;
+}
+@keyframes iz-burst {
+  0% {
+    opacity: 1;
+    transform: translate(var(--ex), var(--sy)) scale(0.2) rotate(0deg);
+  }
+  45% {
+    opacity: 1;
+    transform: translate(var(--ex), var(--sy)) scale(1) rotate(20deg);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(var(--ex), var(--sy)) scale(1.25) rotate(30deg);
+  }
+}
+/* 当たった瞬間、画面が白く光る */
+.iz-stage.struck::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  background: #fff;
+  pointer-events: none;
+  animation: iz-flash 0.24s ease-out both;
+}
+@keyframes iz-flash {
+  from {
+    opacity: 0.5;
+  }
+  to {
+    opacity: 0;
+  }
+}
+/* 投げた側：ふみこむ */
+.iz-stage[data-win='l'] .iz-side.l .iz-ninja {
+  animation: iz-throw-r 0.32s ease-out both;
+}
+.iz-stage[data-win='r'] .iz-side.r .iz-ninja {
+  animation: iz-throw-l 0.32s ease-out both;
+}
+@keyframes iz-throw-r {
+  0% {
+    transform: translateX(-8px) rotate(-8deg);
+  }
+  35% {
+    transform: translateX(30px) rotate(12deg) scale(1.08);
+  }
+  100% {
+    transform: translateX(14px) rotate(5deg) scale(1.04);
+  }
+}
+@keyframes iz-throw-l {
+  0% {
+    transform: translateX(8px) rotate(8deg);
+  }
+  35% {
+    transform: translateX(-30px) rotate(-12deg) scale(1.08);
+  }
+  100% {
+    transform: translateX(-14px) rotate(-5deg) scale(1.04);
+  }
+}
+/* 当てられた側：巻きわらは上半分がふっとぶ、忍者はのけぞる */
+.iz-dummy .dm-top {
+  transform-box: fill-box;
+  transform-origin: 50% 50%;
+}
+.iz-stage.struck .iz-dummy .dm-top {
+  animation: iz-chop 0.55s cubic-bezier(0.3, 0.6, 0.5, 1) both;
+}
+@keyframes iz-chop {
+  0% {
+    transform: translate(0, 0) rotate(0deg);
+  }
+  40% {
+    transform: translate(34px, -40px) rotate(120deg);
+  }
+  100% {
+    transform: translate(58px, 76px) rotate(260deg);
+  }
+}
+.iz-stage.struck .iz-dummy .dm-bottom {
+  animation: iz-wobble 0.4s ease-out both;
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+}
+@keyframes iz-wobble {
+  25% {
+    transform: rotate(7deg);
+  }
+  60% {
+    transform: rotate(-4deg);
+  }
+  100% {
+    transform: rotate(0deg);
+  }
+}
+.iz-stage.struck[data-win='l'] .iz-side.r .iz-ninja {
+  animation: iz-knock-r 0.5s ease-out both;
+}
+.iz-stage.struck[data-win='r'] .iz-side.l .iz-ninja {
+  animation: iz-knock-l 0.5s ease-out both;
+}
+@keyframes iz-knock-r {
+  0% {
+    transform: translateX(0) rotate(0deg);
+    filter: brightness(3);
+  }
+  30% {
+    transform: translateX(40px) rotate(20deg);
+    filter: brightness(1.6);
+  }
+  100% {
+    transform: translateX(26px) rotate(14deg);
+    filter: brightness(0.7);
+  }
+}
+@keyframes iz-knock-l {
+  0% {
+    transform: translateX(0) rotate(0deg);
+    filter: brightness(3);
+  }
+  30% {
+    transform: translateX(-40px) rotate(-20deg);
+    filter: brightness(1.6);
+  }
+  100% {
+    transform: translateX(-26px) rotate(-14deg);
+    filter: brightness(0.7);
+  }
+}
+
+.iz-log,
+.iz-times {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(var(--n, 5), minmax(0, 1fr));
+  gap: 8px;
+}
+.iz-slot {
+  background: var(--panel);
+  border: 2px solid var(--line);
+  border-radius: 14px;
+  padding: 4px 6px;
+  text-align: center;
+  font-weight: 700;
+  color: var(--ink-soft);
+}
+.iz-slot span,
+.iz-times span {
+  display: block;
+  font-size: 12px;
+}
+.iz-slot b {
+  font-family: var(--mono);
+  font-size: clamp(18px, 3.2vh, 24px);
+  color: var(--ink);
+}
+.iz-slot.now {
+  border-color: var(--shu);
+  box-shadow: 0 0 0 3px rgba(214, 64, 43, 0.25);
+}
+.iz-slot.done {
+  background: #fffaf0;
+}
+/* 結果：回ごとのタイム（いちばん速い回・自分が取った回は金色） */
+.iz-times {
+  width: 100%;
+  gap: 6px;
+}
+.iz-times li {
+  background: #fffaf0;
+  border: 2px solid var(--line);
+  border-radius: 12px;
+  padding: 3px 2px;
+  text-align: center;
+  font-weight: 700;
+  color: var(--ink-soft);
+}
+.iz-times b {
+  font-family: var(--mono);
+  font-size: clamp(15px, 2.6vh, 19px);
+  color: var(--ink);
+}
+.iz-times li.top {
+  border-color: var(--gold);
+  background: #fff3cf;
+}
+.iz-times li.lost {
+  background: #eef0f6;
+}
+.inazuma .stat b {
+  font-size: clamp(17px, 3vh, 24px);
+  white-space: nowrap;
+}
+.inazuma .stat small {
+  font-size: 12px;
+}
+/* CPUと決闘：準備と結果 */
+.iz-setup .sixty-lead {
+  text-align: center;
+}
+.iz-duel-rules {
+  text-align: center;
+  line-height: 1.6;
+}
+.iz-duel-result .sixty-left {
+  flex: 1;
+  min-height: 0;
+  width: min(100%, 720px);
+  margin: 0 auto;
+}
+.iz-duel-result h2.lose {
+  color: var(--ink-soft);
+}
+.iz-vs {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(14px, 4vw, 44px);
+}
+.iz-vs-side {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  font-weight: 800;
+}
+.iz-vs-side span {
+  text-align: center;
+  line-height: 1.25;
+}
+.iz-vs-side small {
+  display: block;
+  font-size: 12px;
+  color: var(--ink-soft);
+}
+.iz-vs-ninja {
+  width: clamp(70px, 14vh, 110px);
+  height: auto;
+}
+.iz-duel-result .iz-times {
+  width: min(100%, 560px);
+}
+
+/* 部屋でみんなと決闘：左に自分、右に相手（1〜3人） */
+.iz-multi .iz-side {
+  gap: 6px;
+  padding: 0 6px 5%;
+}
+.iz-multi .iz-opp {
+  height: 100%;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+  transition: opacity 0.3s;
+}
+.iz-multi .iz-opp.gone {
+  opacity: 0.35;
+}
+.iz-multi .iz-tag {
+  position: static;
+  transform: none;
+  max-width: 100%;
+}
+.iz-multi .iz-tag b {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.iz-rt {
+  min-height: 1.3em;
+  font-family: var(--mono);
+  font-size: 14px;
+  font-weight: 700;
+  color: #c9d0f2;
+}
+.iz-multi .iz-ninja {
+  height: min(50%, 28vh);
+}
+.iz-multi .iz-side.r.n2 .iz-ninja {
+  height: min(34%, 18vh);
+}
+.iz-multi .iz-side.r.n3 .iz-ninja {
+  height: min(26%, 14vh);
+}
+.iz-multi .iz-side.r.n2 .iz-tag b,
+.iz-multi .iz-side.r.n3 .iz-tag b {
+  font-size: 13px;
+}
+.iz-multi .iz-side.r.n2 .iz-pips,
+.iz-multi .iz-side.r.n3 .iz-pips {
+  font-size: 16px;
+  letter-spacing: 2px;
+}
+.iz-multi .iz-side.r.n3 .iz-rt {
+  font-size: 12px;
+}
+.iz-multi.n3 {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr) minmax(0, 1.3fr);
+}
+/* 相手が何人かいるとき、ふみこむのは投げた人だけ */
+.iz-multi[data-win='r'] .iz-side.r .iz-ninja:not(.thrower) {
+  animation: none;
+}
+.iz-word.wait {
+  color: #c9d0f2;
+  font-size: clamp(18px, 3.4vh, 26px);
+  animation: iz-breath 1.6s ease-in-out infinite;
+}
+.iz-foul-msg.skip {
+  color: #9fb0e8;
+}
+.iz-room-rank {
+  width: min(100%, 460px);
+}

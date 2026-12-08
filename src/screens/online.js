@@ -7,16 +7,20 @@ import { esc } from '../ui/typing.js';
 import { sfx } from '../audio/sfx.js';
 import { showTitle } from './title.js';
 import { showOnlineBattle } from './onlineBattle.js';
+import { showInazumaRoom } from './inazumaRoom.js';
+import { showInazuma } from './inazuma.js';
 
 const TESTMODE_HTML = () =>
   isLocalMode() ? '<p class="testmode">テストモード：このパソコンの別のタブどうしだけで対戦できます（Firebase の設定まち）</p>' : '';
 
-/** 最初の画面：部屋を作る or 入る */
-export function showOnlineMenu(el, go) {
+/** 最初の画面：部屋を作る or 入る。mode＝'inazuma' なら イナズマ決戦の部屋を作る */
+export function showOnlineMenu(el, go, { mode = null } = {}) {
+  const iz = mode === 'inazuma';
+  const back = () => go(iz ? showInazuma : showTitle);
   el.innerHTML = `
     <section class="online-menu panel-page">
-      <h2>みんなでたいせん</h2>
-      <p class="sub">2〜4人で、同じことばを早く打ち切った人に1点！</p>
+      <h2>${iz ? '⚡ イナズマ決戦：みんなで決闘' : 'みんなでたいせん'}</h2>
+      <p class="sub">${iz ? '2〜4人で、出た文字を いちばん早く押した人に1点！' : '2〜4人で、同じことばを早く打ち切った人に1点！'}</p>
       <div class="choice">
         <button class="choice-btn" type="button" data-act="create">
           <span class="big-icon">🏯</span>
@@ -44,7 +48,7 @@ export function showOnlineMenu(el, go) {
     busy = true;
     err.hidden = true;
     try {
-      const code = await createRoom(getProfile(), getEquip(), ONLINE.targets[0]);
+      const code = await createRoom(getProfile(), getEquip(), iz ? ONLINE.inazumaTargets[0] : ONLINE.targets[0], mode);
       sfx.go();
       go(showLobby, { code });
     } catch (e) {
@@ -55,19 +59,19 @@ export function showOnlineMenu(el, go) {
   }
 
   el.querySelector('[data-act="create"]').addEventListener('click', create);
-  el.querySelector('[data-act="join"]').addEventListener('click', () => go(showJoin));
-  el.querySelector('[data-act="back"]').addEventListener('click', () => go(showTitle));
+  el.querySelector('[data-act="join"]').addEventListener('click', () => go(showJoin, { mode }));
+  el.querySelector('[data-act="back"]').addEventListener('click', back);
   const onKey = (e) => {
     if (e.key === '1') create();
-    else if (e.key === '2') go(showJoin);
-    else if (e.key === 'Escape') go(showTitle);
+    else if (e.key === '2') go(showJoin, { mode });
+    else if (e.key === 'Escape') back();
   };
   window.addEventListener('keydown', onKey);
   return () => window.removeEventListener('keydown', onKey);
 }
 
 /** 部屋コードを入れる（キーボードの数字でも、画面のボタンでも） */
-export function showJoin(el, go) {
+export function showJoin(el, go, { mode = null } = {}) {
   let code = '';
   el.innerHTML = `
     <section class="join panel-page" data-nav="off">
@@ -132,12 +136,12 @@ export function showJoin(el, go) {
   el.querySelectorAll('[data-n]').forEach((b) => b.addEventListener('click', () => add(b.dataset.n)));
   el.querySelector('[data-act="del"]').addEventListener('click', del);
   el.querySelector('[data-act="enter"]').addEventListener('click', enter);
-  el.querySelector('[data-act="back"]').addEventListener('click', () => go(showOnlineMenu));
+  el.querySelector('[data-act="back"]').addEventListener('click', () => go(showOnlineMenu, { mode }));
   const onKey = (e) => {
     if (/^[0-9]$/.test(e.key)) add(e.key);
     else if (e.key === 'Backspace') del();
     else if (e.key === 'Enter') enter();
-    else if (e.key === 'Escape') go(showOnlineMenu);
+    else if (e.key === 'Escape') go(showOnlineMenu, { mode });
     else return;
     e.preventDefault();
   };
@@ -188,8 +192,9 @@ export function showLobby(el, go, { code }) {
     }).join('');
 
     const target = room.meta.target;
+    const iz = room.meta.mode === 'inazuma';
     if (iAmHost) {
-      $('.lobby-target').innerHTML = `<span>なん点とったら勝ち？</span>${ONLINE.targets
+      $('.lobby-target').innerHTML = `<span>なん点とったら勝ち？</span>${(iz ? ONLINE.inazumaTargets : ONLINE.targets)
         .map((t) => `<button type="button" class="target ${t === target ? 'on' : ''}" data-target="${t}">${t}点先取</button>`)
         .join('')}`;
       $('.lobby-target').querySelectorAll('[data-target]').forEach((b) =>
@@ -205,7 +210,11 @@ export function showLobby(el, go, { code }) {
     // モード：ふつう／真剣勝負（1回まちがえたら、その問題はもう打てない）
     const hard = !!room.meta.hard;
     const modeDesc = `<small class="mode-desc">${hard ? '1回まちがえたら、その問題はもう打てない！' : 'まちがえても、そのまま打ちつづけられる'}</small>`;
-    if (iAmHost) {
+    if (iz) {
+      // イナズマ決戦の部屋：モードはえらばない
+      $('.lobby-mode').innerHTML =
+        '<span>あそび</span><b class="target on">⚡ イナズマ決戦</b><small class="mode-desc">文字が出たら 最速で押す。出る前に押すと その回は休み</small>';
+    } else if (iAmHost) {
       $('.lobby-mode').innerHTML = `<span>モード</span>${[
         [false, 'ふつう'],
         [true, '⚔ 真剣勝負'],
@@ -246,8 +255,9 @@ export function showLobby(el, go, { code }) {
     if (left) return;
     left = true;
     stop?.();
+    const mode = room?.meta?.mode || null;
     await leaveRoom(code);
-    go(showOnlineMenu);
+    go(showOnlineMenu, { mode });
   }
 
   $('[data-act="start"]').addEventListener('click', start);
@@ -278,7 +288,7 @@ export function showLobby(el, go, { code }) {
       if (r.meta.status === 'playing') {
         left = true; // この画面の役目はおわり（部屋からは出ない）
         stop?.();
-        go(showOnlineBattle, { code });
+        go(r.meta.mode === 'inazuma' ? showInazumaRoom : showOnlineBattle, { code });
         return;
       }
       const prevCount = prev ? Object.keys(prev.members || {}).length : 0;

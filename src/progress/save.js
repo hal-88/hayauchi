@@ -19,6 +19,7 @@ function fresh() {
     solo: { bestMs: null },
     sixty: { best: null }, // 60秒チャレンジの自己ベスト { words, keys }
     heike: { best: null }, // 平家物語チャレンジの自己ベスト { ms, miss }（ms はミスの +0.5秒こみ）
+    inazuma: { best: null, wins: {} }, // イナズマ決戦：best＝5回の合計の自己ベスト { ms, miss }（ms は +0.5秒こみ）、wins＝CPU決闘で勝った数（Lvごと）
   };
 }
 
@@ -35,6 +36,7 @@ try {
       solo: { ...f.solo, ...raw.solo },
       sixty: { ...f.sixty, ...raw.sixty },
       heike: { ...f.heike, ...raw.heike },
+      inazuma: { ...f.inazuma, ...raw.inazuma },
       ninjas: [...new Set([...f.ninjas, ...(raw.ninjas || [])])],
       items: [...new Set([...f.items, ...(raw.items || [])])],
       ninjutsu: [...new Set([...f.ninjutsu, ...(raw.ninjutsu || [])])],
@@ -147,6 +149,14 @@ export function recordOnlineMatch(rank) {
   return n;
 }
 
+/** イナズマ決戦の部屋の決闘の巻物（参加1本＋1位で2本） */
+export function recordInazumaRoom(rank) {
+  const n = SCROLL_RULES.inazumaJoin + (rank === 1 ? SCROLL_RULES.inazumaRoomWin : 0);
+  addScrolls(n);
+  persist();
+  return n;
+}
+
 export const hasNinja = (id) => data.ninjas.includes(id);
 export const hasItem = (kind, id) => data.items.includes(itemKey(kind, id));
 
@@ -227,6 +237,39 @@ export function recordHeike(ms, miss) {
   if (isBest) data.heike.best = { ms, miss };
   persist();
   return isBest;
+}
+
+/** イナズマ決戦の巻物：5回やりきったら1本＋自己ベストなら2本。もらった本数を返す */
+export function awardInazuma(isBest) {
+  const n = SCROLL_RULES.inazumaClear + (isBest ? SCROLL_RULES.bestBonus : 0);
+  addScrolls(n);
+  persist();
+  return n;
+}
+
+/** イナズマ決戦（5回の合計）の記録。自己ベストなら true */
+export function recordInazuma(ms, miss) {
+  const b = data.inazuma.best;
+  const isBest = !b || ms < b.ms;
+  if (isBest) data.inazuma.best = { ms, miss };
+  persist();
+  return isBest;
+}
+
+/** イナズマ決戦のCPU決闘で、そのLvに勝った数 */
+export function inazumaWins(level) {
+  return data.inazuma.wins?.[level] || 0;
+}
+
+/** イナズマ決戦のCPU決闘の結果を記録。巻物：勝つと1本、そのLvにはじめて勝つと さらに2本。もらった本数を返す */
+export function recordInazumaDuel(level, win) {
+  if (!win) return 0;
+  const first = inazumaWins(level) === 0;
+  data.inazuma.wins = { ...data.inazuma.wins, [level]: inazumaWins(level) + 1 };
+  const n = SCROLL_RULES.inazumaWin + (first ? SCROLL_RULES.inazumaFirstWin : 0);
+  addScrolls(n);
+  persist();
+  return n;
 }
 
 export function recordSolo(totalMs) {

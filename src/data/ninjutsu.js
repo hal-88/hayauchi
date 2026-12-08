@@ -81,6 +81,11 @@ export const SCROLL_RULES = {
   sixtyPer: 10, // 60秒チャレンジ：打てたことば10こごとに1本
   sixtyMax: 4, // 60秒チャレンジで（自己ベストの分をのぞいて）もらえるのは4本まで
   heikeClear: 2, // 平家物語チャレンジを最後まで打ち切った
-  bestBonus: 2, // 60秒・平家物語で自己ベストを更新した
+  inazumaClear: 1, // イナズマ決戦を5回やりきった
+  inazumaWin: 1, // イナズマ決戦のCPU決闘に勝った
+  inazumaFirstWin: 2, // そのLvのCPUに はじめて勝った
+  inazumaJoin: 1, // イナズマ決戦の部屋の決闘に参加
+  inazumaRoomWin: 2, // イナズマ決戦の部屋の決闘で1位
+  bestBonus: 2, // 60秒・平家物語・イナズマ決戦で自己ベストを更新した
   rates: [0.6, 0.3, 0.1], // ★・★★・★★★ の出る確率
 };

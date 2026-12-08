@@ -86,3 +86,41 @@ export async function submitHeike(profile, equip, rec) {
   );
   return { key, saved: true };
 }
+
+// ---------- イナズマ決戦（ranking/inazuma）：5回の合計タイムが短いほどよい ----------
+const IZ_PATH = 'ranking/inazuma';
+
+/** よい記録か：合計タイム（おてつき・ちがうキーの +0.5秒こみ）が短いほう */
+export const betterInazuma = (a, b) => !b || a.ms < b.ms;
+
+/** イナズマ決戦のランキングを、速い順に。{ key, name, ninja, color, costume, ms, best, miss, mine } の配列 */
+export async function loadInazuma(myName) {
+  const db = await withTimeout(getDb());
+  const all = (await withTimeout(db.get(IZ_PATH))) || {};
+  const myKey = `${db.uid}_${nameCode(myName)}`;
+  return Object.entries(all)
+    .map(([key, v]) => ({ key, ...v, mine: key === myKey }))
+    .filter((v) => Number.isFinite(v.ms) && v.name)
+    .sort((a, b) => a.ms - b.ms || a.at - b.at);
+}
+
+/** イナズマ決戦の記録を送る（前より速いときだけ書きかえる）。rec は { ms＝合計, best＝いちばん速い回, miss }。もどり値は { key, saved } */
+export async function submitInazuma(profile, equip, rec) {
+  const db = await withTimeout(getDb());
+  const key = `${db.uid}_${nameCode(profile.name)}`;
+  const cur = await withTimeout(db.get(`${IZ_PATH}/${key}`));
+  if (!betterInazuma(rec, cur)) return { key, saved: false };
+  await withTimeout(
+    db.set(`${IZ_PATH}/${key}`, {
+      name: profile.name,
+      ninja: profile.ninja,
+      color: equip.color,
+      costume: equip.costume,
+      ms: rec.ms,
+      best: rec.best,
+      miss: rec.miss,
+      at: db.now(),
+    })
+  );
+  return { key, saved: true };
+}

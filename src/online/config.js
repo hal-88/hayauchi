@@ -17,6 +17,7 @@ export const ONLINE = {
   minPlayers: 2,
   maxPlayers: 4,
   targets: [5, 10],
+  inazumaTargets: [3, 5], // イナズマ決戦の部屋：先に何点で勝ちか
   roomExpireHours: 6, // これより古い部屋は、同じコードで作りなおせる
   revealBufferMs: 400, // 次の問題の時刻を決めるとき、全員に届くまでのよゆう
   roundEndMs: 1800, // 1問おわってから次のカウントダウンまで

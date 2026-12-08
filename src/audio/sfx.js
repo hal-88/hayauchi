@@ -154,6 +154,10 @@ export const sfx = {
   freeze() {
     tone({ freq: 2400, freqEnd: 1200, dur: 0.25, type: 'sine', gain: 0.12 });
   },
+  /** 手裏剣を投げる「シュッ」 */
+  whoosh() {
+    noise({ dur: 0.14, gain: 0.32, freq: 5200, freqEnd: 1300, q: 2 });
+  },
   /** 手裏剣が刺さる「カッ」 */
   thunk() {
     noise({ dur: 0.05, gain: 0.35, freq: 3200, q: 3 });

@@ -1,6 +1,6 @@
 // 部屋（4桁のコード）を作る・入る・出る。部屋のデータの形：
 // rooms/{code}/
-//   meta    { host, createdAt, status: 'lobby'|'playing'|'done', target }
+//   meta    { host, createdAt, status: 'lobby'|'playing'|'done', target, mode? }   … mode＝'inazuma' ならイナズマ決戦（inazumaRoom.js）
 //   members/{uid} { name, ninja, color, costume, nj, joinedAt, online, left }
 //   game    { round, word: {text, kana}, showAt }   … showAt＝巻物が開くサーバー時刻
 //   rounds/{n}/winner { uid, ms, at, pts }          … 早い者勝ち（サーバーが先に受けつけた人）
@@ -45,14 +45,14 @@ function watchDisconnect(db, code) {
 }
 
 /** 部屋を作る。もどり値は部屋コード */
-export async function createRoom(profile, equip, target) {
+export async function createRoom(profile, equip, target, mode = null) {
   const db = await getDb();
   for (let i = 0; i < 20; i++) {
     const code = String(1000 + Math.floor(Math.random() * 9000));
     const cur = await db.get(roomPath(code));
     if (cur && !expired(cur, db.now())) continue;
     await db.set(roomPath(code), {
-      meta: { host: db.uid, createdAt: db.now(), status: 'lobby', target },
+      meta: { host: db.uid, createdAt: db.now(), status: 'lobby', target, ...(mode ? { mode } : {}) },
       members: { [db.uid]: memberData(db, profile, equip) },
     });
     watchDisconnect(db, code);
