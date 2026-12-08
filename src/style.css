@@ -4348,3 +4348,24 @@ svg.flip {
 .iz-room-rank {
   width: min(100%, 460px);
 }
+
+/* 稲妻の術：しびれて打てない */
+.scroll.shocked .paper::after {
+  content: 'しびれている！';
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: end center;
+  padding-bottom: 10px;
+  background: linear-gradient(180deg, rgba(255, 240, 150, 0.3), rgba(255, 215, 60, 0.6));
+  color: #8a5a00;
+  font-weight: 800;
+  font-size: 18px;
+  pointer-events: none;
+  animation: shocked 0.12s steps(2) infinite;
+}
+@keyframes shocked {
+  50% {
+    opacity: 0.55;
+  }
+}

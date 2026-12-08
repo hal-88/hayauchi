@@ -88,6 +88,11 @@ function timedClass(card, cls, ms) {
   clearTimeout(card[`_${cls}T`]);
   card[`_${cls}T`] = setTimeout(() => card.classList.remove(cls), ms);
 }
+/** 稲妻：しびれて しばらく打てない。打てるようになる時刻（performance.now）を返す */
+export function shockFor(card, ms) {
+  timedClass(card, 'shocked', ms);
+  return performance.now() + ms;
+}
 /** 煙玉：下半分がけむりで見えない */
 export const smokeFor = (card, ms) => timedClass(card, 'smoked', ms);
 /** 揺らし：文字がゆれる */

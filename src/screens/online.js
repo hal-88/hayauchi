@@ -50,7 +50,7 @@ export function showOnlineMenu(el, go, { mode = null } = {}) {
     try {
       const code = await createRoom(getProfile(), getEquip(), iz ? ONLINE.inazumaTargets[0] : ONLINE.targets[0], mode);
       sfx.go();
-      go(showLobby, { code });
+      go(showLobby, { code, mode });
     } catch (e) {
       err.textContent = `部屋を作れなかったよ（${e.message || e}）`;
       err.hidden = false;
@@ -121,7 +121,7 @@ export function showJoin(el, go, { mode = null } = {}) {
       const r = await joinRoom(code, getProfile(), getEquip());
       if (r.ok) {
         sfx.go();
-        go(showLobby, { code });
+        go(showLobby, { code, mode });
         return;
       }
       err.textContent = r.reason;
@@ -151,7 +151,7 @@ export function showJoin(el, go, { mode = null } = {}) {
 }
 
 /** 待合室：参加者がそろうのを待つ。ホストが先取点をえらんでスタート */
-export function showLobby(el, go, { code }) {
+export function showLobby(el, go, { code, mode: entry = null }) {
   el.innerHTML = `
     <section class="lobby panel-page">
       <div class="lobby-head">
@@ -209,27 +209,32 @@ export function showLobby(el, go, { code }) {
     }
     // モード：ふつう／真剣勝負（1回まちがえたら、その問題はもう打てない）
     const hard = !!room.meta.hard;
-    const modeDesc = `<small class="mode-desc">${hard ? '1回まちがえたら、その問題はもう打てない！' : 'まちがえても、そのまま打ちつづけられる'}</small>`;
-    if (iz) {
-      // イナズマ決戦の部屋：モードはえらばない
-      $('.lobby-mode').innerHTML =
-        '<span>あそび</span><b class="target on">⚡ イナズマ決戦</b><small class="mode-desc">文字が出たら 最速で押す。出る前に押すと その回は休み</small>';
-    } else if (iAmHost) {
-      $('.lobby-mode').innerHTML = `<span>モード</span>${[
-        [false, 'ふつう'],
-        [true, '⚔ 真剣勝負'],
-      ]
-        .map(([h, label]) => `<button type="button" class="target ${h === hard ? 'on' : ''} ${h ? 'hard' : ''}" data-hard="${h ? 1 : 0}">${label}</button>`)
-        .join('')}${modeDesc}`;
-      $('.lobby-mode').querySelectorAll('[data-hard]').forEach((b) =>
+    // 2026-12-08 ゆぐ：イナズマ決戦も、ふつう・真剣勝負の横でえらべる（1文字の早押し。inazumaRoom.js）
+    const cur = iz ? 'inazuma' : hard ? 'hard' : 'normal';
+    const MODES = [
+      ['normal', 'ふつう', 'まちがえても、そのまま打ちつづけられる'],
+      ['hard', '⚔ 真剣勝負', '1回まちがえたら、その問題はもう打てない！'],
+      ['inazuma', '⚡ イナズマ決戦', '文字が1つ出たら 最速で押す。出る前に押すと その回は休み'],
+    ];
+    const [, curLabel, curDesc] = MODES.find(([id]) => id === cur);
+    const modeDesc = `<small class="mode-desc">${curDesc}</small>`;
+    if (iAmHost) {
+      $('.lobby-mode').innerHTML = `<span>モード</span>${MODES.map(
+        ([id, label]) => `<button type="button" class="target ${id === cur ? 'on' : ''} ${id === 'hard' ? 'hard' : ''}" data-mode="${id}">${label}</button>`
+      ).join('')}${modeDesc}`;
+      $('.lobby-mode').querySelectorAll('[data-mode]').forEach((b) =>
         b.addEventListener('click', async () => {
+          const id = b.dataset.mode;
+          const toIz = id === 'inazuma';
+          // 先取点のえらび方がちがうので、ない数だったら そのモードの最初の数にする
+          const list = toIz ? ONLINE.inazumaTargets : ONLINE.targets;
           const db = await getDb();
-          await db.update(`rooms/${code}/meta`, { hard: b.dataset.hard === '1' });
+          await db.update(`rooms/${code}/meta`, { hard: id === 'hard', mode: toIz ? 'inazuma' : null, target: list.includes(target) ? target : list[0] });
           sfx.click();
         })
       );
     } else {
-      $('.lobby-mode').innerHTML = `<span>モード</span><b class="target on ${hard ? 'hard' : ''}">${hard ? '⚔ 真剣勝負' : 'ふつう'}</b>${modeDesc}`;
+      $('.lobby-mode').innerHTML = `<span>モード</span><b class="target on ${cur === 'hard' ? 'hard' : ''}">${curLabel}</b>${modeDesc}`;
     }
     const enough = members.filter(([, m]) => m.online).length >= ONLINE.minPlayers;
     const startBtn = $('[data-act="start"]');
@@ -255,9 +260,8 @@ export function showLobby(el, go, { code }) {
     if (left) return;
     left = true;
     stop?.();
-    const mode = room?.meta?.mode || null;
     await leaveRoom(code);
-    go(showOnlineMenu, { mode });
+    go(showOnlineMenu, { mode: entry });
   }
 
   $('[data-act="start"]').addEventListener('click', start);

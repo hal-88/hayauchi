@@ -44,7 +44,7 @@ const MATCH_END_MS = 1800;
 
 // CPUが相手の術を受けたときにおそくなる時間（画面を見ていないCPU用の置きかえ）
 const CPU_HIT_DELAY = { mekuramashi: 600, koorase: JUTSU_RULES.freezeMs, kakuremi: 400 };
-const CPU_NJ_DELAY = { kemuridama: 500, yurashi: 400, bunshin: 500, sakasa: 600, makibishi: 250 };
+const CPU_NJ_DELAY = { kemuridama: 500, yurashi: 400, bunshin: 500, sakasa: 600, makibishi: 250, inazuma: 700 };
 
 export function showCpuBattle(el, go, { level, target, foe }) {
   const me = getProfile();

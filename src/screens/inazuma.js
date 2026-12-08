@@ -5,10 +5,11 @@
 // 押せたら手裏剣を飛ばして当てる（ひとりのときは 巻きわら、決闘は相手の忍者）
 // 2026-12-08 ゆぐ：1人用 → CPU決闘 → 部屋でみんなと決闘（inazumaRoom.js）の順に作った
 import { sfx } from '../audio/sfx.js';
-import { awardInazuma, getEquip, getProfile, getSave, inazumaWins, recordInazuma, recordInazumaDuel } from '../progress/save.js';
+import { awardInazuma, getEquip, getProfile, getSave, inazumaWins, recordInazuma, recordInazumaDuel, grantNinjutsu, hasNinjutsu, setNinjutsu } from '../progress/save.js';
+import { getNinjutsu } from '../data/ninjutsu.js';
 import { CPU_LEVELS } from '../logic/cpu.js';
 import { cpuNinjaFor, getNinja } from '../data/ninjas.js';
-import { scrollGainHtml } from '../ui/scrollUi.js';
+import { scrollGainHtml, ninjutsuSealHtml } from '../ui/scrollUi.js';
 import { loadInazuma, submitInazuma } from '../online/ranking.js';
 import { ninjaSvg } from '../ui/ninjaSvg.js';
 import { SHURIKEN_SVG } from '../ui/shuriken.js';
@@ -21,7 +22,7 @@ import { esc, readTypingKey, IME_WARN_HTML, timerBag } from '../ui/typing.js';
 export const IZ_ROUNDS = 5; // ひとりで：何回の合計で競うか
 export const IZ_PENALTY_MS = 500; // おてつき・ちがうキーは +0.5秒（決闘では 0.5秒 うごけない）
 export const IZ_DUEL_TARGET = 3; // 決闘：先に何点とったら勝ちか
-export const IZ_CPU_MS = [1500, 1250, 1050, 900, 760, 640]; // CPUが押すまでのだいたいの時間（Lv1〜6）。毎回 ±15% ゆれる
+export const IZ_CPU_MS = [1200, 950, 780, 650, 550, 460]; // CPUが押すまでのだいたいの時間（Lv1〜6）。毎回 ±15% ゆれる。2026-12-08 ゆぐ「子どものほうが速い」→ 全体に速くした（もとは 1500〜640）
 export const WAIT_MIN_MS = 2000; // 「かまえ…」で待たされる時間（この間のどこかで文字が出る）
 export const WAIT_MAX_MS = 6000;
 export const LIMIT_MS = 5000; // ひとりで：これだけ押せなかったら時間切れ（その回は5秒）
@@ -31,6 +32,8 @@ const FOUL_MS = 1300; // おてつきを見せる時間
 const FLY_MS = 150; // 手裏剣がとどくまで（style.css の iz-fly と同じ長さ）
 const LETTERS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
 const SETUP_KEY = 'hayauchi.izSetup';
+export const RAIJIN_MS = 3500; // ひとりで：5回の合計がこれ以内だと、雷神さまから【稲妻の術】を授かる
+const RAIJIN_NJ = 'inazuma';
 
 export const sec3 = (ms) => (ms / 1000).toFixed(3);
 const timeHtml = (r) => `${sec3(r.ms)}<small>秒</small>`;
@@ -160,6 +163,7 @@ export function showInazuma(el, go, { start = false } = {}) {
             <li>CPU・みんなと決闘：先に押したほうに1点</li>
             <li>出る前に押すと おてつき。ちがうキーも +0.5秒</li>
             <li>巻物：${IZ_ROUNDS}回やりきったら1本、自己ベストで さらに2本</li>
+            <li class="biwa-rule">${hasNinjutsu(RAIJIN_NJ) ? '⚡ 雷神さまから【稲妻の術】を授かった！' : `⚡ ひとりで ${RAIJIN_MS / 1000}秒を切ると、雷神さまから ひみつの忍術を授かる…`}</li>
           </ul>
           <div class="my-best"><span>自己ベスト</span><b>${b ? timeHtml(b) : '<small>まだなし</small>'}</b></div>
           <div class="buttons">
@@ -345,6 +349,8 @@ function playInazuma(el, go) {
     const prev = getSave().inazuma.best;
     const isBest = recordInazuma(total, miss);
     const scrolls = awardInazuma(isBest);
+    const gotRaijin = total < RAIJIN_MS && grantNinjutsu(RAIJIN_NJ); // はじめての1回だけ授かる
+    const raijin = getNinjutsu(RAIJIN_NJ);
     el.innerHTML = `
       <section class="sixty inazuma panel-page result">
         <div class="sixty-body">
@@ -357,6 +363,11 @@ function playInazuma(el, go) {
                 : `自己ベスト ${sec3(prev.ms)}秒`
             }</p>
             ${scrollGainHtml(scrolls)}
+            ${
+              gotRaijin
+                ? `<div class="biwa-gift">${ninjutsuSealHtml(raijin)}<div><b>⚡ 雷神さまから【${esc(raijin.name)}】を授かった！</b><small>${esc(raijin.desc)}</small></div><button class="btn small" type="button" data-act="set-raijin">セットする</button></div>`
+                : ''
+            }
             <ol class="iz-times">
               ${times.map((t, i) => `<li class="${raws[i] === fastest ? 'top' : ''}"><span>${i + 1}回目</span><b>${sec3(t)}</b></li>`).join('')}
             </ol>
@@ -379,6 +390,12 @@ function playInazuma(el, go) {
     `;
     el.querySelector('[data-act="again"]').addEventListener('click', () => go(showInazuma, { start: true }));
     el.querySelector('[data-act="title"]').addEventListener('click', () => go(showTitle));
+    el.querySelector('[data-act="set-raijin"]')?.addEventListener('click', (e) => {
+      setNinjutsu(RAIJIN_NJ);
+      sfx.finish();
+      e.currentTarget.textContent = 'セットした！';
+      e.currentTarget.disabled = true;
+    });
     shareFn = setupShare(
       el,
       {
