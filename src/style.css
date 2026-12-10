@@ -3763,7 +3763,68 @@ svg.flip {
   color: #7a4bb0;
 }
 
+/* 忍術をえらぶ：術がふえても下のボタンと重ならないように、画面のたての長さに合わせて行をちぢめる */
+.nj-body,
+.nj-cols {
+  grid-template-rows: minmax(0, 1fr);
+}
+.nj-col {
+  min-height: 0;
+  gap: clamp(2px, 0.5vh, 4px);
+}
+.nj-col-head {
+  flex: none;
+}
+.nj-col > .nj-item {
+  flex: 0 1 clamp(28px, 4.6vh, 38px);
+  min-height: 0;
+  padding-top: 0;
+  padding-bottom: 0;
+}
+.nj-col > .nj-item .nj-seal {
+  flex: none;
+  width: clamp(15px, 3.1vh, 26px);
+  height: clamp(15px, 3.1vh, 26px);
+  font-size: clamp(10px, 2vh, 17px);
+}
+.nj-detail {
+  min-height: 0;
+}
+
 /* ---- イナズマ決戦（1文字の早押し） ---- */
+/* はじめの画面：iPadのたての短さでも、下のボタンが切れないように つめる */
+.iz-home .sixty-left {
+  gap: clamp(4px, 1.2vh, 12px);
+  padding: clamp(8px, 1.6vh, 18px);
+}
+.iz-home .sixty-rules {
+  font-size: clamp(12.5px, 2vh, 15px);
+  line-height: 1.45;
+}
+.iz-home .buttons {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: clamp(6px, 1vh, 10px);
+  width: min(100%, 440px);
+  margin: 0;
+}
+.iz-home .buttons .btn {
+  margin: 0;
+  white-space: nowrap;
+}
+.iz-home .buttons [data-act="start"] {
+  grid-column: 1 / -1;
+}
+.iz-home .buttons .btn.big:not(.primary) {
+  font-size: clamp(15px, 2.4vh, 18px);
+  padding: clamp(6px, 1.2vh, 10px) 8px;
+}
+.iz-home .buttons [data-act="back"] {
+  grid-column: 1 / -1;
+  justify-self: center;
+  padding-top: clamp(4px, 0.9vh, 8px);
+  padding-bottom: clamp(4px, 0.9vh, 8px);
+}
 .iz-play {
   width: 100%;
 }

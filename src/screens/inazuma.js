@@ -151,7 +151,7 @@ export function showInazuma(el, go, { start = false } = {}) {
   let alive = true;
   const b = getSave().inazuma.best;
   el.innerHTML = `
-    <section class="sixty inazuma panel-page">
+    <section class="sixty inazuma iz-home panel-page">
       <h2>⚡ イナズマ決戦</h2>
       <div class="sixty-body">
         <div class="sixty-left panel">
@@ -163,7 +163,7 @@ export function showInazuma(el, go, { start = false } = {}) {
             <li>CPU・みんなと決闘：先に押したほうに1点</li>
             <li>出る前に押すと おてつき。ちがうキーも +0.5秒</li>
             <li>巻物：${IZ_ROUNDS}回やりきったら1本、自己ベストで さらに2本</li>
-            <li class="biwa-rule">${hasNinjutsu(RAIJIN_NJ) ? '⚡ 雷神さまから【稲妻の術】を授かった！' : `⚡ ひとりで ${RAIJIN_MS / 1000}秒を切ると、雷神さまから ひみつの忍術を授かる…`}</li>
+            <li class="biwa-rule">${hasNinjutsu(RAIJIN_NJ) ? '⚡ 雷神さまから【稲妻の術】を授かった！' : `⚡ ひとりで ${RAIJIN_MS / 1000}秒を切ると、ひみつの忍術を授かる…`}</li>
           </ul>
           <div class="my-best"><span>自己ベスト</span><b>${b ? timeHtml(b) : '<small>まだなし</small>'}</b></div>
           <div class="buttons">
