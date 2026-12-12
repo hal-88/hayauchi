@@ -7,6 +7,7 @@
 //   rounds/{n}/prog/{uid}  0〜1                      … 打っている進み具合
 import { FIREBASE_CONFIG, ONLINE, isLocalMode } from './config.js';
 import { createLocalDb } from './localDb.js';
+import { setNetBanner } from '../ui/netBanner.js';
 
 let dbPromise = null;
 
@@ -39,9 +40,101 @@ function memberData(db, profile, equip) {
   };
 }
 
+// ---------- 「いるよ」のしるし（members/{uid}/online） ----------
+// 通信がきれると、サーバーが online を false にする。前は もどっても false のままで、その子は負けになっていた。
+// → つながりなおしたら、自分で true に書きなおす（切れたときの書きこみも、もう一度たのむ）。
+let stopPresenceWatch = null;
+
 function watchDisconnect(db, code) {
-  db.cancelOnDisconnect();
-  db.onDisconnectSet(`${roomPath(code)}/members/${db.uid}/online`, false);
+  endPresence(db);
+  const memberPath = `${roomPath(code)}/members/${db.uid}`;
+  const onlinePath = `${memberPath}/online`;
+  let connected = true;
+  let wasCut = false;
+  let bannerTimer = 0;
+  let stopped = false;
+  const arm = () => {
+    db.cancelOnDisconnect();
+    db.onDisconnectSet(onlinePath, false);
+  };
+  const comeBack = async () => {
+    arm();
+    try {
+      const m = await db.get(memberPath);
+      if (stopped || !m || m.left) return; // 部屋がなくなった・自分で出た あとは書かない
+      await db.set(onlinePath, true);
+    } catch {
+      /* 部屋が消えていたら書けない。そのままでいい */
+    }
+  };
+  arm();
+  const offConn = db.onConnection((ok) => {
+    connected = ok;
+    clearTimeout(bannerTimer);
+    if (ok) {
+      setNetBanner('cut', null);
+      if (wasCut) comeBack();
+      wasCut = false;
+    } else {
+      wasCut = true;
+      // 一瞬だけなら出さない
+      bannerTimer = setTimeout(() => setNetBanner('cut', '通信がきれたよ。つなぎなおしているよ…'), 1000);
+    }
+  });
+  // つながっているのに false になっていたら（サーバーが あとから「きれた」と書くことがある）、すぐ書きなおす
+  const offVal = db.listen(onlinePath, (v) => {
+    if (v === false && connected) comeBack();
+  });
+  stopPresenceWatch = () => {
+    stopped = true;
+    clearTimeout(bannerTimer);
+    offConn();
+    offVal();
+    setNetBanner('cut', null);
+  };
+}
+
+/** 「いるよ」の見はりをやめる（部屋を出る・試合が終わった とき） */
+export function endPresence(db) {
+  stopPresenceWatch?.();
+  stopPresenceWatch = null;
+  db?.cancelOnDisconnect();
+}
+
+/**
+ * 通信がきれた人を、少しの間（ONLINE.rejoinGraceMs）は「まだいる」とみなすための見はり。画面ごとに1つ作る。
+ * onExpire＝待つ時間がすぎたときに呼ばれる（部屋のデータは変わらないので、自分で見なおす）
+ */
+export function createRejoinWatch(onExpire) {
+  const since = new Map(); // uid → きれたのに気づいた時刻
+  const timers = new Map();
+  const forget = (uid) => {
+    since.delete(uid);
+    clearTimeout(timers.get(uid));
+    timers.delete(uid);
+  };
+  return {
+    /** 部屋が変わるたびに呼ぶ */
+    update(room) {
+      const members = room?.members || {};
+      for (const uid of [...since.keys()]) if (!members[uid]) forget(uid);
+      for (const [uid, m] of Object.entries(members)) {
+        if (m.online || m.left) forget(uid);
+        else if (!since.has(uid)) {
+          since.set(uid, performance.now());
+          timers.set(uid, setTimeout(onExpire, ONLINE.rejoinGraceMs + 50));
+        }
+      }
+    },
+    /** 今、もどるのを待っている人の uid */
+    waiting() {
+      const now = performance.now();
+      return [...since.keys()].filter((uid) => now - since.get(uid) < ONLINE.rejoinGraceMs);
+    },
+    clear() {
+      for (const uid of [...since.keys()]) forget(uid);
+    },
+  };
 }
 
 /** 部屋を作る。もどり値は部屋コード */
@@ -78,7 +171,7 @@ export async function joinRoom(code, profile, equip) {
 /** 部屋から出る。最後の1人なら部屋ごと消す。ホストが待合室で出たら部屋ごと消す */
 export async function leaveRoom(code) {
   const db = await getDb();
-  db.cancelOnDisconnect();
+  endPresence(db);
   const room = await db.get(roomPath(code));
   if (!room) return;
   const others = Object.entries(room.members || {}).filter(([uid, m]) => uid !== db.uid && m.online && !m.left);

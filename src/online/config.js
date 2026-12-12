@@ -24,6 +24,7 @@ export const ONLINE = {
   roundTimeoutMs: 30000, // だれも打ち切れなかったら、この時間で次の問題へ
   progressEveryMs: 150, // 打っている進み具合を送る間かく
   removeRoomAfterMs: 8000, // 試合が終わってから部屋のデータを消すまで
+  rejoinGraceMs: 15000, // 通信がきれた人がもどるのを待つ時間（この間は次の問題を出さない）
 };
 
 /** テストモードか（設定がない、または URL に ?local） */

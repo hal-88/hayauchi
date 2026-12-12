@@ -6,7 +6,19 @@
 // 押した時刻ではなく、自分の端末で計ったタイムをくらべるので、通信のおくれで損をしない
 // 2026-12-08 ゆぐ：おてつきは その回は休み／ちがうキーは 0.5秒 うごけない／先に3点（待合室で5点にもできる）
 import { ONLINE } from '../online/config.js';
-import { getDb, watchRoom, leaveRoom, sortedMembers, activeMembers, effectiveHost, scoresOf, pathOf } from '../online/room.js';
+import {
+  getDb,
+  watchRoom,
+  leaveRoom,
+  sortedMembers,
+  activeMembers,
+  effectiveHost,
+  scoresOf,
+  pathOf,
+  endPresence,
+  createRejoinWatch,
+} from '../online/room.js';
+import { setNetBanner } from '../ui/netBanner.js';
 import { recordInazumaRoom, getProfile, getEquip } from '../progress/save.js';
 import { shareButtonHtml, setupShare, closeSharePanel } from '../ui/share.js';
 import { ninjaSvg } from '../ui/ninjaSvg.js';
@@ -88,6 +100,8 @@ export function showInazumaRoom(el, go, { code }) {
     stage.dataset.phase = ph;
   };
   const isGone = (m) => !m || !m.online || m.left;
+  // 結果での「負け」：自分は 部屋を出たとき・きれている間に終わったとき だけ。ほかの人は、待っているとちゅうなら負けにしない
+  const goneAtEnd = (uid, m, reason) => (uid === myUid ? !m || m.left || reason === 'ended' : isGone(m) && !overWaiting.has(uid));
   const oppEl = (uid) => stage.querySelector(`.iz-opp[data-uid="${uid}"]`);
 
   // ---------- 画面 ----------
@@ -248,9 +262,26 @@ export function showInazumaRoom(el, go, { code }) {
     const scores = scoresOf(room);
     const max = Math.max(0, ...Object.values(scores));
     if (max >= room.meta.target) return 'target';
-    if (isGone(room.members?.[myUid])) return 'cut'; // 自分の通信がきれていた → 負けでおしまい
-    if (activeMembers(room).length < ONLINE.minPlayers) return 'alone';
+    const me = room.members?.[myUid];
+    if (!me || me.left) return 'cut'; // 部屋に自分がいない → 負けでおしまい（通信がきれただけなら、もどれる）
+    if (room.meta.status === 'done') return 'ended'; // 通信がきれている間に、試合が終わっていた
+    // 通信がきれた人も、少しの間は「まだいる」と数える（一瞬きれただけで試合を終わらせない）
+    const here = new Set([...activeMembers(room).map(([u]) => u), ...rejoin.waiting()]);
+    if (here.size < ONLINE.minPlayers) return 'alone';
     return null;
+  }
+
+  // ---------- 通信がきれた人を待つ ----------
+  const rejoin = createRejoinWatch(() => {
+    if (!closed && room) onRoom(room); // 待つ時間がすぎた → 見なおす
+  });
+  let overWaiting = new Set(); // 試合が終わったときに、まだ待っていた人（負けにしない）
+  function drawWaiting() {
+    const names = rejoin
+      .waiting()
+      .filter((u) => u !== myUid)
+      .map((u) => room?.members?.[u]?.name || '？');
+    setNetBanner('wait', names.length ? `${names.join('・')} の通信が もどるのを まっているよ…` : null);
   }
 
   let shareFn = null;
@@ -259,7 +290,7 @@ export function showInazumaRoom(el, go, { code }) {
     roundTimers.clear();
     const scores = scoresOf(snapshot);
     // とちゅうでぬけた人・通信がきれた人は、点数があっても負け（順位なしで下にならべる）
-    const all = sortedMembers(snapshot).map(([uid, m]) => ({ uid, m, pts: scores[uid] || 0, gone: isGone(m) }));
+    const all = sortedMembers(snapshot).map(([uid, m]) => ({ uid, m, pts: scores[uid] || 0, gone: goneAtEnd(uid, m, reason) }));
     const byPts = (a, b) => b.pts - a.pts;
     const stay = all.filter((r) => !r.gone).sort(byPts);
     const gone = all.filter((r) => r.gone).sort(byPts);
@@ -338,6 +369,8 @@ export function showInazumaRoom(el, go, { code }) {
     stop?.();
     roundTimers.clear();
     hostTimers.clear();
+    rejoin.clear();
+    setNetBanner('wait', null);
     el.innerHTML = `
       <section class="result panel-page">
         <h2>部屋がなくなりました</h2>
@@ -350,6 +383,8 @@ export function showInazumaRoom(el, go, { code }) {
   // ---------- ホストの仕事（だれがホストでも同じように動く） ----------
   async function hostStartRound(n) {
     if (closed || overShown || !room || effectiveHost(room) !== myUid || overState()) return;
+    // 通信がきれた人を待っている間は、次の問題を出さない
+    if (rejoin.waiting().length) return void hostTimers.later(() => hostStartRound(n), 400);
     const wait = WAIT_MIN_MS + Math.random() * (WAIT_MAX_MS - WAIT_MIN_MS);
     await db.set(pathOf(code, 'game'), {
       round: n,
@@ -436,6 +471,8 @@ export function showInazumaRoom(el, go, { code }) {
     }
     room = r;
     if (overShown) return;
+    rejoin.update(r);
+    drawWaiting();
     drawPlayers();
     const g = r.game;
     if (g && g.round !== localRound) setupRound(g);
@@ -445,7 +482,10 @@ export function showInazumaRoom(el, go, { code }) {
     const over = overState();
     if (over && !overShown) {
       overShown = true;
-      db.cancelOnDisconnect(); // 部屋はこのあと消えるので、切れたときの書きこみはもういらない
+      endPresence(db); // 部屋はこのあと消えるので、切れたときの書きこみはもういらない
+      overWaiting = new Set(rejoin.waiting());
+      rejoin.clear();
+      setNetBanner('wait', null);
       const snapshot = JSON.parse(JSON.stringify(r));
       hostTimers.later(() => showResult(snapshot, over), over === 'target' ? ROUND_END_MS : 300);
     }
@@ -522,13 +562,15 @@ export function showInazumaRoom(el, go, { code }) {
     cancelAnimationFrame(raf);
     const wasHost = room && effectiveHost(room) === myUid;
     hostTimers.clear();
+    rejoin.clear();
+    setNetBanner('wait', null);
     stop?.();
     if (!closed) {
       closed = true;
       // 結果画面から出るとき：ホストならすぐ部屋を消す。とちゅうで出たら「ぬけた」にする
       if (overShown && wasHost) db?.remove(pathOf(code));
       else if (!overShown) leaveRoom(code);
-      else db?.cancelOnDisconnect();
+      else endPresence(db);
     }
   };
 }

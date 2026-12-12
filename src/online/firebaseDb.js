@@ -33,6 +33,9 @@ export async function createFirebaseDb(config) {
     offset = snap.val() || 0;
   });
 
+  // 通信ぎれのまね（開発中だけ・公開版には入らない）：コンソールで __hayauchiNet(false) → きれる、(true) → もどる
+  if (import.meta.env.DEV) window.__hayauchiNet = (ok) => (ok ? dbMod.goOnline(db) : dbMod.goOffline(db));
+
   const disconnectRefs = [];
   const clean = (v) => (v === undefined ? null : JSON.parse(JSON.stringify(v)));
 
@@ -66,6 +69,10 @@ export async function createFirebaseDb(config) {
     cancelOnDisconnect() {
       for (const od of disconnectRefs) od.cancel();
       disconnectRefs.length = 0;
+    },
+    /** 通信がつながった・きれたを受けとる（cb(true/false)）。もどり値でやめる */
+    onConnection(cb) {
+      return onValue(ref(db, '.info/connected'), (snap) => cb(snap.val() === true));
     },
     now: () => Date.now() + offset,
   };

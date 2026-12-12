@@ -52,7 +52,30 @@ export function createLocalDb() {
   const listeners = new Set(); // { path, cb, last }
   const disconnectOps = [];
 
+  // 通信ぎれのまね（テスト用）：コンソールで __hayauchiNet(false) → きれる、__hayauchiNet(true) → もどる
+  let netOk = true;
+  let netWaiters = [];
+  const connListeners = new Set();
+  const untilOnline = () => (netOk ? Promise.resolve() : new Promise((res) => netWaiters.push(res)));
+  window.__hayauchiNet = (ok) => {
+    if (ok === netOk) return;
+    if (!ok) {
+      // サーバーが「きれた」に気づいたときの書きこみ（Firebase と同じで、1回使ったら消える）
+      for (const op of disconnectOps) write((t) => setAt(t, op.path, op.value));
+      disconnectOps.length = 0;
+    }
+    netOk = ok;
+    for (const cb of connListeners) cb(ok);
+    if (ok) {
+      const ws = netWaiters;
+      netWaiters = [];
+      for (const res of ws) res(); // たまっていた書きこみを流す
+      setTimeout(notify, 0);
+    }
+  };
+
   function notify() {
+    if (!netOk) return; // きれている間は、何もとどかない
     const tree = readTree();
     for (const l of listeners) {
       const v = getAt(tree, l.path);
@@ -91,18 +114,22 @@ export function createLocalDb() {
       return getAt(readTree(), path);
     },
     async set(path, value) {
+      await untilOnline();
       write((t) => setAt(t, path, value));
     },
     async update(path, obj) {
+      await untilOnline();
       write((t) => {
         for (const [k, v] of Object.entries(obj)) setAt(t, `${path}/${k}`, v);
       });
     },
     async remove(path) {
+      await untilOnline();
       write((t) => setAt(t, path, null));
     },
     /** 早い者勝ち：path が空っぽのときだけ value を書く。書けたら true */
     async claim(path, value) {
+      await untilOnline();
       if (getAt(readTree(), path) != null) return false;
       write((t) => setAt(t, path, value));
       return true;
@@ -120,6 +147,12 @@ export function createLocalDb() {
     },
     cancelOnDisconnect() {
       disconnectOps.length = 0;
+    },
+    /** 通信がつながった・きれたを受けとる（cb(true/false)）。もどり値でやめる */
+    onConnection(cb) {
+      connListeners.add(cb);
+      setTimeout(() => connListeners.has(cb) && cb(netOk), 0);
+      return () => connListeners.delete(cb);
     },
     /** サーバーの時刻（テストモードはこのパソコンの時計） */
     now: () => Date.now(),

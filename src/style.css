@@ -4505,3 +4505,29 @@ svg.flip {
   overflow: hidden auto;
   -webkit-overflow-scrolling: touch;
 }
+
+/* 通信のお知らせ（ui/netBanner.js）：自分の通信がきれた・ほかの人がもどるのを待っている */
+.net-banner {
+  position: fixed;
+  top: 10px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 9000;
+  max-width: 92vw;
+  padding: 8px 20px;
+  border-radius: 999px;
+  background: rgba(20, 24, 40, 0.92);
+  color: #fff;
+  font-size: clamp(14px, 1.9vw, 19px);
+  font-weight: 700;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
+  border: 2px solid #ffd54a;
+  pointer-events: none;
+}
+.net-banner.cut {
+  border-color: #ff7a6b;
+  background: rgba(96, 20, 20, 0.94);
+}
