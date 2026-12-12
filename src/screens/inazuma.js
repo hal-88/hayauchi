@@ -675,6 +675,7 @@ function playDuel(el, go, { level, foe }) {
     }, SHOW_MS + 200);
   }
 
+  let duelShareFn = null;
   function finish() {
     setPhase('result');
     const win = score.l > score.r;
@@ -708,10 +709,26 @@ function playDuel(el, go, { level, foe }) {
         <div class="buttons result-foot">
           <button class="btn primary" type="button" data-act="again">もう一回 <kbd>Enter</kbd></button>
           <button class="btn" type="button" data-act="setup">つよさをえらぶ <kbd>Esc</kbd></button>
+          ${shareButtonHtml()}
           <button class="btn" type="button" data-act="title">タイトルへ</button>
         </div>
       </section>
     `;
+    duelShareFn = setupShare(
+      el,
+      {
+        mode: `イナズマ決戦・CPUと決闘 Lv${level}`,
+        headline: win ? '勝ち！' : '負け…',
+        sub: `${score.l} - ${score.r}（${IZ_DUEL_TARGET}点先取）`,
+        lines: [`あいて：${foeN.name}`, fastest ? `いちばん速い回 ${sec3(fastest)}秒` : ''].filter(Boolean),
+        name: p.name,
+        ninja: p.ninja,
+        color: eq.color,
+        costume: eq.costume,
+        win,
+      },
+      `はやうち忍者の イナズマ決戦で CPU Lv${level} に ${score.l}-${score.r} で${win ? '勝った！' : '負けた…'}`
+    );
     el.querySelector('[data-act="again"]').addEventListener('click', () => go(playDuel, { level, foe }));
     el.querySelector('[data-act="setup"]').addEventListener('click', () => go(showDuelSetup));
     el.querySelector('[data-act="title"]').addEventListener('click', () => go(showTitle));
@@ -719,6 +736,11 @@ function playDuel(el, go, { level, foe }) {
 
   function onKey(e) {
     if (phase === 'result') {
+      if (e.key === 's' || e.key === 'S') {
+        e.preventDefault();
+        duelShareFn?.();
+        return;
+      }
       if (e.key === 'Enter') {
         if (document.activeElement?.matches?.('button')) return;
         e.preventDefault();
@@ -770,6 +792,7 @@ function playDuel(el, go, { level, foe }) {
 
   return () => {
     window.removeEventListener('keydown', onKey);
+    closeSharePanel();
     cancelAnimationFrame(raf);
     timers.clear();
   };

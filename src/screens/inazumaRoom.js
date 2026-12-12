@@ -7,7 +7,8 @@
 // 2026-12-08 ゆぐ：おてつきは その回は休み／ちがうキーは 0.5秒 うごけない／先に3点（待合室で5点にもできる）
 import { ONLINE } from '../online/config.js';
 import { getDb, watchRoom, leaveRoom, sortedMembers, activeMembers, effectiveHost, scoresOf, pathOf } from '../online/room.js';
-import { recordInazumaRoom } from '../progress/save.js';
+import { recordInazumaRoom, getProfile, getEquip } from '../progress/save.js';
+import { shareButtonHtml, setupShare, closeSharePanel } from '../ui/share.js';
 import { ninjaSvg } from '../ui/ninjaSvg.js';
 import { scrollGainHtml } from '../ui/scrollUi.js';
 import { sfx } from '../audio/sfx.js';
@@ -252,6 +253,7 @@ export function showInazumaRoom(el, go, { code }) {
     return null;
   }
 
+  let shareFn = null;
   function showResult(snapshot, reason) {
     phase = 'over';
     roundTimers.clear();
@@ -304,10 +306,28 @@ export function showInazumaRoom(el, go, { code }) {
         </div>
         <div class="buttons result-foot">
           <button class="btn primary" type="button" data-act="iz">イナズマ決戦へ <kbd>Enter</kbd></button>
+          ${shareButtonHtml()}
           <button class="btn" type="button" data-act="title">タイトルへ</button>
         </div>
       </section>
     `;
+    const myM = snapshot.members?.[myUid] || getProfile();
+    const myEq = getEquip();
+    shareFn = setupShare(
+      el,
+      {
+        mode: `イナズマ決戦・みんなで決闘 ${ranked.length}人`,
+        headline: iGone ? '負け…' : `${myRank}位${win ? '！' : ''}`,
+        sub: `${me?.pts ?? 0}点（${snapshot.meta?.target ?? ''}点先取）`,
+        lines: fastest ? [`いちばん速い回 ${sec3(fastest)}秒`] : [],
+        name: myM.name,
+        ninja: myM.ninja,
+        color: myM.color || myEq.color,
+        costume: myM.costume || myEq.costume,
+        win,
+      },
+      iGone ? `はやうち忍者の イナズマ決戦に ${ranked.length}人で ちょうせん！` : `はやうち忍者の イナズマ決戦で ${ranked.length}人中 ${myRank}位！`
+    );
     el.querySelector('[data-act="iz"]').addEventListener('click', () => go(showInazuma));
     el.querySelector('[data-act="title"]').addEventListener('click', () => go(showTitle));
   }
@@ -434,6 +454,11 @@ export function showInazumaRoom(el, go, { code }) {
 
   function onKey(e) {
     if (phase === 'over') {
+      if (e.key === 's' || e.key === 'S') {
+        e.preventDefault();
+        shareFn?.();
+        return;
+      }
       if (e.key === 'Enter') {
         if (document.activeElement?.matches?.('button')) return;
         e.preventDefault();
@@ -492,6 +517,7 @@ export function showInazumaRoom(el, go, { code }) {
 
   return () => {
     window.removeEventListener('keydown', onKey);
+    closeSharePanel();
     roundTimers.clear();
     cancelAnimationFrame(raf);
     const wasHost = room && effectiveHost(room) === myUid;

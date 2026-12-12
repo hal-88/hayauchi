@@ -4430,3 +4430,51 @@ svg.flip {
     opacity: 0.55;
   }
 }
+
+/* ---- 対戦の結果を iPad でも1画面に（2026-12-12 ゆぐ「はみ出て見にくい」） ---- */
+/* 順位の「1位」が たてに折れていた：60秒ランキングの .rk（ふちのある行）の見た目がまざっていたので、もどす */
+.ranking .rk {
+  display: block;
+  height: auto;
+  padding: 0;
+  background: none;
+  border: 0;
+  border-radius: 0;
+  font-weight: 400;
+  white-space: nowrap;
+  text-align: center;
+}
+.ranking .rk-ninja {
+  height: clamp(36px, 7vh, 52px);
+}
+.ranking .rk-pts {
+  white-space: nowrap;
+}
+/* 取った問題の一覧：ことばは切らない（名前のほうを「…」にする） */
+.result .lg b {
+  flex: 0 1 auto;
+}
+.result .lg span {
+  flex: 1 1 0;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  text-align: right;
+}
+/* 問題が多い試合（28問より多い）：4列にして、ことばだけの小さい札にする（色で だれが取ったかは分かる） */
+.result .log-grid:has(.lg:nth-child(28)) {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 3px;
+}
+.result .log-grid:has(.lg:nth-child(28)) .lg {
+  padding: 1px 6px;
+  font-size: 12px;
+}
+.result .log-grid:has(.lg:nth-child(28)) .lg span {
+  display: none;
+}
+/* それでも入りきらないときは、一覧の中だけ指で動かせる（切れて見えなくなるのをふせぐ） */
+.result .log-grid {
+  overflow: hidden auto;
+  -webkit-overflow-scrolling: touch;
+}

@@ -10,7 +10,7 @@ const ROUND = '"M PLUS Rounded 1c", sans-serif';
 const BRUSH = '"Yuji Syuku", serif';
 
 export const shareButtonHtml = () =>
-  '<button class="btn share-btn" type="button" data-act="share"><kbd>S</kbd> 結果をシェア</button>';
+  '<button class="btn share-btn" type="button" data-act="share"><kbd>S</kbd> 画像でほぞん・シェア</button>';
 
 function loadImage(src) {
   return new Promise((resolve, reject) => {
