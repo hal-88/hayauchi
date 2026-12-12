@@ -13,6 +13,7 @@ export const NJ_RULES = {
   makibishiMs: 500, // まきびし：最初のミスで止まる時間
   kagenuiMs: 1000, // 影縫い：1位の人だけおそく見える
   inazumaMs: 700, // 稲妻：相手ぜんいんが、最初の0.7秒 しびれて打てない
+  akebonoMs: 4000, // あけぼの：相手ぜんいんの ことばが 2秒かけて白くかすみ、4秒でもどる（白くなる速さは style.css の akebono）
   nidanGraceMs: 3000, // 二段構え：だれかが取ったあと、打ち切るのを待つ時間
 };
 
@@ -20,7 +21,7 @@ export const NJ_RULES = {
 export const NJ_READY = new Set([
   'shunsoku', 'suketto', 'yokoku', 'shoryaku', 'nidan', 'kakushidama',
   'kekkai', 'kagami',
-  'kemuridama', 'makibishi', 'yurashi', 'bunshin', 'sakasa', 'shuriken', 'kagenui', 'gozaru', 'jousha', 'inazuma',
+  'kemuridama', 'makibishi', 'yurashi', 'bunshin', 'sakasa', 'shuriken', 'kagenui', 'gozaru', 'jousha', 'inazuma', 'akebono',
   'konoha', 'undameshi', 'shinobiashi', 'fuin', 'utsushimi', 'katanagari',
 ]);
 
@@ -60,7 +61,7 @@ export function rengekiKana(kana) {
 }
 
 // 相手の画面・打ち方にかかる忍術（じゃま）
-export const NJ_ATTACK = new Set(['kemuridama', 'makibishi', 'yurashi', 'bunshin', 'sakasa', 'gozaru', 'inazuma']);
+export const NJ_ATTACK = new Set(['kemuridama', 'makibishi', 'yurashi', 'bunshin', 'sakasa', 'gozaru', 'inazuma', 'akebono']);
 
 /**
  * いまその忍術を発動できるか

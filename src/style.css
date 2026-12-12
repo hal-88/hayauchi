@@ -3472,16 +3472,16 @@ svg.flip {
   font-weight: 800;
 }
 
-/* ---- 平家物語チャレンジ（もとはじゅげむ）：巻物を巻きとるように、打ったところが左へ流れる ---- */
-.heike-play .scroll {
+/* ---- 枕草子チャレンジ（もとはじゅげむ）：巻物を巻きとるように、打ったところが左へ流れる ---- */
+.makura-play .scroll {
   height: clamp(220px, 42vh, 340px);
 }
-.heike-play .scroll .paper {
+.makura-play .scroll .paper {
   padding: 0;
   overflow: hidden;
   justify-content: flex-start;
 }
-.heike-play .stage {
+.makura-play .stage {
   position: relative;
   height: 100%;
   overflow: hidden;
@@ -3548,22 +3548,22 @@ svg.flip {
   background: #ffd9d2;
 }
 /* 左の軸は打つほど太く（巻きとった紙）、右の軸は細く */
-.heike-play .scroll .rod.l {
+.makura-play .scroll .rod.l {
   width: calc(var(--roll) * (0.75 + 0.6 * var(--p, 0)));
   left: calc(var(--roll) * (0.75 + 0.6 * var(--p, 0)) / -2);
 }
-.heike-play .scroll .rod.r {
+.makura-play .scroll .rod.r {
   width: calc(var(--roll) * (1.35 - 0.6 * var(--p, 0)));
   right: calc(var(--roll) * (1.35 - 0.6 * var(--p, 0)) / -2);
 }
-.heike-play .scroll.closed .rod.l,
-.heike-play .scroll.closed .rod.r {
+.makura-play .scroll.closed .rod.l,
+.makura-play .scroll.closed .rod.r {
   width: var(--roll);
 }
-.heike-play .scroll.closed .rod.l {
+.makura-play .scroll.closed .rod.l {
   left: calc(50% - var(--roll));
 }
-.heike-play .scroll.closed .rod.r {
+.makura-play .scroll.closed .rod.r {
   right: calc(50% - var(--roll));
 }
 .jg-bar {
@@ -3586,11 +3586,11 @@ svg.flip {
   margin-left: 2px;
   opacity: 0.8;
 }
-.heike .sixty-lead {
+.makura .sixty-lead {
   font-size: clamp(17px, 3vh, 23px);
   line-height: 1.4;
 }
-/* タイトル：しゅぎょう・60秒・平家物語 を1行に3つ */
+/* タイトル：しゅぎょう・60秒・枕草子 を1行に3つ */
 .title-body {
   grid-template-columns: 240px minmax(0, 600px);
 }
@@ -3692,8 +3692,8 @@ svg.flip {
   white-space: nowrap;
 }
 
-/* 平家物語：区切りごとに 漢字まじりの文（上）・読み（中）・ローマ字（下） */
-.heike-play .jg-track {
+/* 枕草子：区切りごとに 漢字まじりの文（上）・読み（中）・ローマ字（下） */
+.makura-play .jg-track {
   margin-top: calc(clamp(30px, 6.4vh, 52px) * -1.55);
 }
 .jg-p .kj {
@@ -3702,7 +3702,7 @@ svg.flip {
   line-height: 1.15;
   color: var(--ink);
 }
-.heike-play .jg-p .k {
+.makura-play .jg-p .k {
   font-family: var(--font);
   font-weight: 800;
   font-size: clamp(18px, 3.8vh, 30px);
@@ -3714,10 +3714,23 @@ svg.flip {
   color: var(--ink);
 }
 
-/* ---- 平家物語：60秒切りで琵琶法師から授かる ---- */
+/* ---- ひみつの忍術を授かる表示（もとは平家物語の琵琶法師。今はイナズマ決戦の雷神さまが使う） ---- */
 .biwa-rule {
   color: #7a4bb0;
   font-weight: 800;
+}
+/* 枕草子：昔のかなづかい（歴史的かなづかい）の説明 */
+.kana-rule {
+  color: var(--ink);
+}
+.kana-rule b {
+  color: var(--shu);
+}
+.kana-rule span {
+  display: inline-block;
+  margin-left: 1.2em;
+  font-size: 0.9em;
+  color: var(--ink-soft);
 }
 .biwa-gift {
   display: flex;
@@ -4429,6 +4442,20 @@ svg.flip {
   50% {
     opacity: 0.55;
   }
+}
+
+/* あけぼのの術：ことばが 2秒かけて白くかすみ、4秒でもどる（長さは NJ_RULES.akebonoMs と合わせる。--ak-delay＝おくれて届いたぶん） */
+.scroll.akebono .stage {
+  animation: akebono 4s linear var(--ak-delay, 0ms) both;
+}
+.scroll.akebono.wobble .stage {
+  animation: wobble 0.18s linear infinite, akebono 4s linear var(--ak-delay, 0ms) both;
+}
+@keyframes akebono {
+  0% { opacity: 1; }
+  50% { opacity: 0.14; }
+  90% { opacity: 0.14; }
+  100% { opacity: 1; }
 }
 
 /* ---- 対戦の結果を iPad でも1画面に（2026-12-12 ゆぐ「はみ出て見にくい」） ---- */

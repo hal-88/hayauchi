@@ -93,6 +93,11 @@ export function shockFor(card, ms) {
   timedClass(card, 'shocked', ms);
   return performance.now() + ms;
 }
+/** あけぼの：ことばが だんだん白くかすむ。full＝術ぜんたいの長さ、ms＝のこり（おくれて届いたら とちゅうから） */
+export function akebonoFor(card, ms, full) {
+  card.style.setProperty('--ak-delay', `${Math.round(ms - full)}ms`);
+  timedClass(card, 'akebono', ms);
+}
 /** 煙玉：下半分がけむりで見えない */
 export const smokeFor = (card, ms) => timedClass(card, 'smoked', ms);
 /** 揺らし：文字がゆれる */
