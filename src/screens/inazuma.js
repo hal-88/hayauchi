@@ -22,7 +22,7 @@ import { esc, readTypingKey, IME_WARN_HTML, timerBag } from '../ui/typing.js';
 export const IZ_ROUNDS = 5; // ひとりで：何回の合計で競うか
 export const IZ_PENALTY_MS = 500; // おてつき・ちがうキーは +0.5秒（決闘では 0.5秒 うごけない）
 export const IZ_DUEL_TARGET = 3; // 決闘：先に何点とったら勝ちか
-export const IZ_CPU_MS = [1200, 950, 780, 650, 550, 460]; // CPUが押すまでのだいたいの時間（Lv1〜6）。毎回 ±15% ゆれる。2026-12-08 ゆぐ「子どものほうが速い」→ 全体に速くした（もとは 1500〜640）
+export const IZ_CPU_MS = [1300, 1050, 880, 750, 640, 540]; // CPUが押すまでのだいたいの時間（Lv1〜6）。毎回 ±15% ゆれる。2026-12-08 ゆぐ「子どものほうが速い」→ 速くした（1200〜460）→ 2026-12-12 ゆぐ「強すぎる」→ はじめ（1500〜640）とのまん中くらいに
 export const WAIT_MIN_MS = 2000; // 「かまえ…」で待たされる時間（この間のどこかで文字が出る）
 export const WAIT_MAX_MS = 6000;
 export const LIMIT_MS = 5000; // ひとりで：これだけ押せなかったら時間切れ（その回は5秒）
@@ -32,7 +32,7 @@ const FOUL_MS = 1300; // おてつきを見せる時間
 const FLY_MS = 150; // 手裏剣がとどくまで（style.css の iz-fly と同じ長さ）
 const LETTERS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
 const SETUP_KEY = 'hayauchi.izSetup';
-export const RAIJIN_MS = 3500; // ひとりで：5回の合計がこれ以内だと、雷神さまから【稲妻の術】を授かる
+export const RAIJIN_MS = 4000; // ひとりで：5回の合計がこれ以内だと、雷神さまから【稲妻の術】を授かる（2026-12-12 ゆぐ「3.5秒はむずかしすぎる」→ 4秒に）
 const RAIJIN_NJ = 'inazuma';
 
 export const sec3 = (ms) => (ms / 1000).toFixed(3);
