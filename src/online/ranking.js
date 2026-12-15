@@ -124,3 +124,40 @@ export async function submitInazuma(profile, equip, rec) {
   );
   return { key, saved: true };
 }
+
+// ---------- かくれ忍者をうて！（ranking/midare）：たおした人数が多いほどよい ----------
+const MD_PATH = 'ranking/midare';
+
+/** よい記録か：たおした人数が多いほう、同じならミスが少ないほう */
+export const betterMidare = (a, b) => !b || a.count > b.count || (a.count === b.count && a.miss < b.miss);
+
+/** かくれ忍者のランキングを、多い順に。{ key, name, ninja, color, costume, count, miss, mine } の配列 */
+export async function loadMidare(myName) {
+  const db = await withTimeout(getDb());
+  const all = (await withTimeout(db.get(MD_PATH))) || {};
+  const myKey = `${db.uid}_${nameCode(myName)}`;
+  return Object.entries(all)
+    .map(([key, v]) => ({ key, ...v, mine: key === myKey }))
+    .filter((v) => Number.isFinite(v.count) && v.name)
+    .sort((a, b) => b.count - a.count || a.miss - b.miss || a.at - b.at);
+}
+
+/** かくれ忍者の記録を送る（前よりよいときだけ書きかえる）。もどり値は { key, saved } */
+export async function submitMidare(profile, equip, rec) {
+  const db = await withTimeout(getDb());
+  const key = `${db.uid}_${nameCode(profile.name)}`;
+  const cur = await withTimeout(db.get(`${MD_PATH}/${key}`));
+  if (!betterMidare(rec, cur)) return { key, saved: false };
+  await withTimeout(
+    db.set(`${MD_PATH}/${key}`, {
+      name: profile.name,
+      ninja: profile.ninja,
+      color: equip.color,
+      costume: equip.costume,
+      count: rec.count,
+      miss: rec.miss,
+      at: db.now(),
+    })
+  );
+  return { key, saved: true };
+}

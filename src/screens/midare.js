@@ -5,7 +5,11 @@ import { RomajiMatcher } from '../logic/romaji.js';
 import { pickWord2 } from '../data/words2.js';
 import { NINJAS } from '../data/ninjas.js';
 import { sfx } from '../audio/sfx.js';
-import { getEquip, getProfile, getSave, recordMidare } from '../progress/save.js';
+import { getEquip, getProfile, getSave, recordMidare, grantNinjutsu, hasNinjutsu, setNinjutsu } from '../progress/save.js';
+import { getNinjutsu } from '../data/ninjutsu.js';
+import { ninjutsuSealHtml } from '../ui/scrollUi.js';
+import { loadMidare, submitMidare } from '../online/ranking.js';
+import { rankHtml, RANK_PANEL } from './sixty.js';
 import { ninjaSvg } from '../ui/ninjaSvg.js';
 import { spawnEffect } from '../ui/effects.js';
 import { SHURIKEN_SVG } from '../ui/shuriken.js';
@@ -32,6 +36,26 @@ const GONE_MS = 700; // かくれる・ふっとぶ動きが終わって、絵�
 const WARP_MS = 1400; // 雷の忍が ドロン！と場所をかえる間かく
 
 export const NAME = 'かくれ忍者をうて！';
+// 2026-12-15 ゆぐ：30人以上たおすと、新しい術の巻物をゲット（森の ふくろう仙人から【かくれんぼの術】。はじめての1回だけ）
+export const OWL_COUNT = 30;
+const OWL_NJ = 'kakurenbo';
+// 結果画面に出す「きょうの うでまえ」（Claude の案）
+const TITLES = [[30, '森の主'], [25, '達人'], [20, '上忍'], [15, '中忍'], [10, '下忍'], [5, 'かけだし忍者'], [0, '見習い忍者']];
+const titleOf = (n) => TITLES.find(([min]) => n >= min)[1];
+const countHtml = (r) => `${r.count}<small>人</small>`;
+
+/** クラスのランキングを読んで表にする。もどり値はランキング（読めなければ null） */
+async function fillRank(el, alive) {
+  const body = el.querySelector('.rank-body');
+  try {
+    const list = await loadMidare(getProfile().name);
+    if (alive()) body.innerHTML = rankHtml(list, countHtml);
+    return list;
+  } catch (e) {
+    if (alive()) body.innerHTML = `<p class="rank-empty">ランキングを読めなかったよ（${esc(e.message || e)}）</p>`;
+    return null;
+  }
+}
 
 // 2026-12-15 ゆぐ「キャラによっては暴れまわったりすぐ消えたりしてほしい」→ 忍者ごとに性格（動き方）がちがう
 const PERS = {
@@ -226,17 +250,17 @@ export function showMidare(el, go, { start = false } = {}) {
   if (start) return playMidare(el, go);
   const b = getSave().midare.best;
   el.innerHTML = `
-    <section class="sixty md-one panel-page">
+    <section class="sixty iz-home md-home panel-page">
       <h2>${NAME}</h2>
       <div class="sixty-body">
         <div class="sixty-left panel">
           <p class="sixty-lead">30秒で 何人 たおせるかな？</p>
           <ul class="sixty-rules">
-            <li>敵の忍者が 2文字のことばを持って出てくるよ</li>
-            <li>どれから打ってもOK。打ち切ると 手裏剣が飛ぶ！</li>
-            <li>敵は 森のあちこちから出て、ほうっておくと にげる。あばれる忍者や すぐ消える忍者も！</li>
-            <li>まちがえると 0.3秒 うごけない</li>
-            <li>術は使えないよ。打つ速さだけで勝負！</li>
+            <li>敵の忍者が 2文字のことばを持って出てくる。打ち切ると 手裏剣が飛ぶ！</li>
+            <li>ほうっておくと にげる。あばれる忍者や すぐ消える忍者も！</li>
+            <li>まちがえると 0.3秒 うごけない。術は使えないよ</li>
+            <li>結果は クラスのランキングに 登録されるよ</li>
+            <li class="biwa-rule">${hasNinjutsu(OWL_NJ) ? '🦉 ふくろう仙人から【かくれんぼの術】を授かった！' : `🦉 ${OWL_COUNT}人 たおすと、森の ふくろう仙人から ひみつの忍術を授かる…`}</li>
           </ul>
           <div class="my-best"><span>自己ベスト</span><b>${b ? `${b.count}<small>人</small>` : '<small>まだなし</small>'}</b></div>
           <div class="buttons">
@@ -245,9 +269,12 @@ export function showMidare(el, go, { start = false } = {}) {
             <button class="btn" type="button" data-act="back">もどる <kbd>Esc</kbd></button>
           </div>
         </div>
+        ${RANK_PANEL()}
       </div>
     </section>
   `;
+  let alive = true;
+  fillRank(el, () => alive);
   el.querySelector('[data-act="start"]').addEventListener('click', () => go(playMidare));
   el.querySelector('[data-act="back"]').addEventListener('click', () => go(showTitle));
   el.querySelector('[data-act="room"]').addEventListener('click', () => go(showOnlineMenu, { mode: 'midare' }));
@@ -260,7 +287,10 @@ export function showMidare(el, go, { start = false } = {}) {
     else if (e.key === 'Escape') go(showTitle);
   };
   window.addEventListener('keydown', onKey);
-  return () => window.removeEventListener('keydown', onKey);
+  return () => {
+    alive = false;
+    window.removeEventListener('keydown', onKey);
+  };
 }
 
 /** 30秒のプレイ */
@@ -308,6 +338,8 @@ function playMidare(el, go) {
   let stopUntil = 0;
   let endTimer = 0;
   let raf = 0;
+  let alive = true;
+  const killed = {}; // たおした数（忍者ごと。結果画面に ならべる）
   const timers = timerBag();
 
   const draw = (s) => drawEnemy(s.el, s.word.kana, s.matcher);
@@ -323,7 +355,7 @@ function playMidare(el, go) {
     const plan = enemyPlan(Math.floor(Math.random() * NINJAS.length), kinds[Math.floor(Math.random() * kinds.length)], Math.random());
     lastKind[i] = plan.kind;
     const e = makeEnemy(stage, i, plan, timers);
-    const s = { el: e, word, matcher: new RomajiMatcher(word.kana), alive: true };
+    const s = { el: e, word, matcher: new RomajiMatcher(word.kana), alive: true, ninja: plan.ninjaId };
     slots[i] = s;
     draw(s);
     timers.later(() => escape(s), plan.life);
@@ -343,6 +375,7 @@ function playMidare(el, go) {
     s.el.classList.remove('locked');
     s.el.classList.add('done');
     count++;
+    killed[s.ninja] = (killed[s.ninja] || 0) + 1;
     cntEl.textContent = count;
     const pill = $('.pill.count');
     pill.classList.remove('pop');
@@ -392,26 +425,53 @@ function playMidare(el, go) {
     const isBest = recordMidare(count, miss);
     const acc = keys + miss ? Math.round((keys / (keys + miss)) * 100) : 100;
     const kps = (keys / (MIDARE_MS / 1000)).toFixed(1);
+    const hadOwl = hasNinjutsu(OWL_NJ);
+    const gotOwl = count >= OWL_COUNT && grantNinjutsu(OWL_NJ); // 30人以上で、はじめての1回だけ授かる
+    const owl = getNinjutsu(OWL_NJ);
+    const title = titleOf(count);
+    // たおした忍者を、森の地面に ならべる
+    const downs = NINJAS.filter((n) => killed[n.id])
+      .map((n, i) => `<span class="md-down" style="--i:${i}">${ninjaSvg(n.id, { cls: 'md-down-ninja' })}<b>×${killed[n.id]}</b></span>`)
+      .join('');
     el.innerHTML = `
-      <section class="sixty md-one panel-page result">
+      <section class="sixty md-result panel-page result">
         <div class="sixty-body">
-          <div class="sixty-left panel">
-            <h2>そこまで！</h2>
-            <div class="sixty-score"><b>${count}</b><small>人</small></div>
-            <p class="best-line">${
-              isBest
-                ? `<b class="new-best">自己ベスト更新！</b>${prev ? ` これまで ${prev.count}人` : ''}`
-                : prev
-                  ? `自己ベスト ${prev.count}人`
-                  : 'つぎは 1人 たおしてみよう'
-            }</p>
+          <div class="sixty-left panel md-res">
+            <div class="md-res-scene">
+              ${forestBg('xMidYMid slice')}
+              <h2 class="md-res-head">そこまで！</h2>
+              <div class="md-res-hero">${ninjaSvg(p.ninja, { color: eq.color, costume: eq.costume, cls: 'md-res-ninja' })}</div>
+              <div class="md-res-downs">${downs || '<span class="md-res-none">つぎは 1人 たおしてみよう</span>'}</div>
+            </div>
+            <div class="md-res-main">
+              <div class="sixty-score"><b class="md-res-num">0</b><small>人</small></div>
+              <div class="md-res-side">
+                <span class="md-res-title"><small>きょうの うでまえ</small><b>${title}</b></span>
+                <p class="best-line">${
+                  isBest
+                    ? `<b class="new-best">自己ベスト更新！</b>${prev ? ` これまで ${prev.count}人` : ''}`
+                    : prev
+                      ? `自己ベスト ${prev.count}人`
+                      : ''
+                }</p>
+              </div>
+            </div>
+            ${
+              gotOwl
+                ? `<div class="biwa-gift">${ninjutsuSealHtml(owl)}<div><b>🦉 ふくろう仙人から【${esc(owl.name)}】を授かった！</b><small>${esc(owl.desc)}</small></div><button class="btn small" type="button" data-act="set-owl">セットする</button></div>`
+                : hadOwl
+                  ? ''
+                  : `<div class="md-owl-bar" style="--pct:${Math.min(100, Math.round((count / OWL_COUNT) * 100))}%"><span>🦉 ふくろう仙人の ひみつの術まで</span><i></i><b>あと ${OWL_COUNT - count}人</b></div>`
+            }
             <div class="stats">
               <div class="stat"><span>打ったキー</span><b>${keys}</b></div>
               <div class="stat"><span>1秒に</span><b>${kps}<small>回</small></b></div>
               <div class="stat"><span>ミス</span><b>${miss}<small>回</small></b></div>
               <div class="stat"><span>正確さ</span><b>${acc}<small>%</small></b></div>
             </div>
+            <p class="send-msg">ランキングに送っています…</p>
           </div>
+          ${RANK_PANEL()}
         </div>
         <div class="buttons result-foot">
           <button class="btn primary" type="button" data-act="again">もう一回 <kbd>Enter</kbd></button>
@@ -420,6 +480,40 @@ function playMidare(el, go) {
         </div>
       </section>
     `;
+    // 人数を 0 から数え上げる
+    const numEl = el.querySelector('.md-res-num');
+    const steps = Math.min(count, 18);
+    for (let i = 1; i <= steps; i++) {
+      timers.later(() => {
+        numEl.textContent = Math.round((count * i) / steps);
+        if (i === steps) sfx.thunk();
+        else sfx.type();
+      }, 250 + i * 40);
+    }
+    el.querySelector('[data-act="set-owl"]')?.addEventListener('click', (e) => {
+      setNinjutsu(OWL_NJ);
+      sfx.finish();
+      e.currentTarget.textContent = 'セットした！';
+      e.currentTarget.disabled = true;
+    });
+    // クラスのランキングに送る
+    const msg = el.querySelector('.send-msg');
+    (async () => {
+      try {
+        const r = await submitMidare(p, eq, { count, miss });
+        const list = await fillRank(el, () => alive);
+        if (!alive) return;
+        const i = list ? list.findIndex((x) => x.mine) : -1;
+        msg.innerHTML =
+          i >= 0
+            ? `${r.saved ? 'ランキングに記録したよ！' : 'ランキングはこれまでの記録のまま。'} いま <b>${i + 1}位</b>（${list.length}人中）`
+            : 'ランキングに記録したよ！';
+      } catch {
+        if (!alive) return;
+        msg.textContent = 'つながらなかったので、ランキングには送れなかったよ（自己ベストはこの端末に残っています）';
+        fillRank(el, () => alive);
+      }
+    })();
     el.querySelector('[data-act="again"]').addEventListener('click', () => go(showMidare, { start: true }));
     el.querySelector('[data-act="title"]').addEventListener('click', () => go(showTitle));
     shareFn = setupShare(
@@ -428,7 +522,7 @@ function playMidare(el, go) {
         mode: NAME,
         headline: `${count}人`,
         sub: isBest ? '自己ベスト更新！' : '30秒で たおした敵',
-        lines: [`打ったキー ${keys}・1秒に${kps}回・正確さ ${acc}%`],
+        lines: [`きょうの うでまえ：${title}`, `打ったキー ${keys}・1秒に${kps}回・正確さ ${acc}%`],
         name: p.name,
         ninja: p.ninja,
         color: eq.color,
@@ -508,6 +602,7 @@ function playMidare(el, go) {
   timers.later(start, READY_MS);
 
   return () => {
+    alive = false;
     window.removeEventListener('keydown', onKey);
     closeSharePanel();
     cancelAnimationFrame(raf);

@@ -14,10 +14,10 @@
 // じゃま術（相手にかかる術）
 export const JAMA = new Set([
   'mekuramashi', 'koorase', 'kakuremi', // 忍者の術
-  'kemuridama', 'makibishi', 'yurashi', 'bunshin', 'sakasa', 'gozaru', 'kagenui', 'shuriken', 'jousha', 'inazuma', 'akebono', // 忍術
+  'kemuridama', 'makibishi', 'yurashi', 'bunshin', 'sakasa', 'gozaru', 'kagenui', 'shuriken', 'jousha', 'inazuma', 'akebono', 'kakurenbo', // 忍術
 ]);
 // 見えなくする術（心眼で効かない）
-export const BLIND = new Set(['mekuramashi', 'kakuremi', 'kemuridama', 'bunshin', 'sakasa', 'akebono']);
+export const BLIND = new Set(['mekuramashi', 'kakuremi', 'kemuridama', 'bunshin', 'sakasa', 'akebono', 'kakurenbo']);
 
 /**
  * 効いている術だけを残す（刀狩り・封印で消えたものを取りのぞく）

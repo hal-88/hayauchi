@@ -5,12 +5,12 @@ const tuft = (x, y, s = 1, c = '#3f9a57') =>
   `<path d="M${x} ${y} l${-6 * s} ${-14 * s} l${5 * s} ${9 * s} l${3 * s} ${-18 * s} l${3 * s} ${18 * s} l${5 * s} ${-9 * s} l${-6 * s} ${14 * s}z" fill="${c}"/>`;
 
 /** 背景。舞台いっぱいに広げる（はみ出す分は切る） */
-export function forestBg() {
+export function forestBg(fit = 'xMidYMax slice') {
   const far = [[40, 18], [112, 12], [188, 22], [300, 14], [372, 10], [452, 20], [540, 12], [612, 18], [702, 10], [772, 22], [882, 14], [952, 16]];
   const mid = [[78, 26], [246, 30], [498, 28], [664, 32], [832, 26]];
   const flies = [[90, 150], [210, 250], [330, 120], [420, 300], [560, 190], [640, 330], [760, 140], [870, 260], [950, 180], [500, 400]];
   return `
-  <svg class="md-bg" viewBox="0 0 1000 470" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+  <svg class="md-bg" viewBox="0 0 1000 470" preserveAspectRatio="${fit}" aria-hidden="true">
     <defs>
       <linearGradient id="mdSky" x1="0" y1="0" x2="0" y2="1">
         <stop offset="0" stop-color="#0e1a38"/><stop offset="0.5" stop-color="#15343c"/><stop offset="1" stop-color="#1b4a3a"/>

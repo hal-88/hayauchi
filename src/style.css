@@ -5084,3 +5084,193 @@ svg.flip {
   color: #fff;
   text-shadow: 0 3px 0 rgba(0, 0, 0, 0.35);
 }
+
+/* ---- かくれんぼの術：ことばが 4秒間 出たり かくれたり（長さは NJ_RULES.kakurenboMs と合わせる。--kk-delay＝おくれて届いたぶん） ---- */
+.scroll.kakurenbo .stage {
+  animation: kakurenbo 4s linear var(--kk-delay, 0ms) both;
+}
+.scroll.kakurenbo.wobble .stage {
+  animation: wobble 0.18s linear infinite, kakurenbo 4s linear var(--kk-delay, 0ms) both;
+}
+@keyframes kakurenbo {
+  0%, 13% { opacity: 1; }
+  16%, 27% { opacity: 0; }
+  30%, 43% { opacity: 1; }
+  46%, 57% { opacity: 0; }
+  60%, 73% { opacity: 1; }
+  76%, 87% { opacity: 0; }
+  90%, 100% { opacity: 1; }
+}
+/* ---- かくれ忍者をうて！：はじめの画面（ランキングつき）と 結果画面（2026-12-15 ゆぐ「結果画面がさみしすぎる。忍者とか こだわって」） ---- */
+/* はじめの画面は イナズマ決戦と同じ つめ方（.iz-home）。「みんなで取り合い」と「もどる」は横ならび */
+.md-home .buttons [data-act='back'] {
+  grid-column: auto;
+  justify-self: stretch;
+}
+.md-res {
+  justify-content: space-evenly;
+  gap: clamp(4px, 1.1vh, 10px);
+}
+.md-res-scene {
+  position: relative;
+  align-self: stretch;
+  flex: 1 1 clamp(110px, 24vh, 200px);
+  min-height: clamp(104px, 20vh, 150px);
+  max-height: 230px;
+  border-radius: 14px;
+  border: 2px solid rgba(60, 40, 20, 0.35);
+  background: #15343c;
+  overflow: hidden;
+}
+.md-res-head {
+  position: absolute;
+  z-index: 2;
+  left: 14px;
+  top: 6px;
+  margin: 0;
+  font-family: var(--brush);
+  font-weight: 400;
+  font-size: clamp(22px, 4.4vh, 34px);
+  color: #fff;
+  text-shadow: 0 3px 0 rgba(0, 0, 0, 0.45);
+}
+.md-res-hero {
+  position: absolute;
+  z-index: 2;
+  left: 15%;
+  bottom: 5%;
+  transform: translateX(-50%);
+  animation: md-res-hop 0.9s ease-in-out infinite;
+}
+.md-res-ninja {
+  display: block;
+  height: clamp(70px, 14.5vh, 120px);
+  width: auto;
+  filter: drop-shadow(0 6px 4px rgba(0, 0, 0, 0.35));
+}
+@keyframes md-res-hop {
+  0%, 100% { transform: translateX(-50%) translateY(0); }
+  50% { transform: translateX(-50%) translateY(-12%); }
+}
+.md-res-downs {
+  position: absolute;
+  z-index: 1;
+  left: 29%;
+  right: 2%;
+  bottom: 6%;
+  display: flex;
+  align-items: flex-end;
+  gap: 2px;
+}
+.md-down {
+  flex: 0 1 56px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  animation: md-down-in 0.4s cubic-bezier(0.2, 1.4, 0.5, 1) both;
+  animation-delay: calc(0.45s + var(--i) * 0.09s);
+}
+.md-down-ninja {
+  display: block;
+  width: 100%;
+  max-width: 50px;
+  height: auto;
+  transform: rotate(80deg);
+  filter: saturate(0.8) brightness(0.95) drop-shadow(0 3px 2px rgba(0, 0, 0, 0.35));
+}
+.md-down b {
+  margin-top: -4px;
+  padding: 0 7px;
+  font-size: 13px;
+  line-height: 1.35;
+  color: #fff;
+  background: var(--shu);
+  border: 2px solid #fff;
+  border-radius: 999px;
+}
+@keyframes md-down-in {
+  from { opacity: 0; transform: translateY(-46px) rotate(-30deg); }
+}
+.md-res-none {
+  margin: 0 auto 4%;
+  font-weight: 800;
+  color: #fff;
+  text-shadow: 0 2px 0 rgba(0, 0, 0, 0.4);
+}
+.md-res-main {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(12px, 2.4vw, 26px);
+}
+.md-res .sixty-score b {
+  font-size: clamp(52px, 11vh, 88px);
+}
+.md-res-side {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+}
+.md-res-title {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 3px 14px 5px;
+  color: var(--shu);
+  background: rgba(214, 64, 43, 0.07);
+  border: 3px solid var(--shu);
+  border-radius: 10px;
+  transform: rotate(-4deg);
+  animation: md-stamp 0.35s cubic-bezier(0.2, 1.6, 0.5, 1) 1.05s both;
+}
+.md-res-title small {
+  font-size: 11px;
+  font-weight: 800;
+}
+.md-res-title b {
+  font-family: var(--brush);
+  font-weight: 400;
+  font-size: clamp(20px, 3.8vh, 30px);
+  line-height: 1.15;
+}
+@keyframes md-stamp {
+  from { opacity: 0; transform: rotate(-4deg) scale(2.2); }
+}
+.md-res .best-line {
+  margin: 0;
+}
+.md-res .best-line:empty {
+  display: none;
+}
+.md-owl-bar {
+  align-self: stretch;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 5px 12px;
+  font-size: 14px;
+  font-weight: 800;
+  color: #2a5c3a;
+  background: rgba(47, 125, 69, 0.13);
+  border-radius: 12px;
+}
+.md-owl-bar i {
+  flex: 1;
+  height: 10px;
+  background: rgba(0, 0, 0, 0.13);
+  border-radius: 999px;
+  overflow: hidden;
+}
+.md-owl-bar i::after {
+  content: '';
+  display: block;
+  width: var(--pct);
+  height: 100%;
+  background: linear-gradient(90deg, #58b76b, #2f7d45);
+  border-radius: 999px;
+}
+.md-owl-bar b {
+  white-space: nowrap;
+}

@@ -98,6 +98,11 @@ export function akebonoFor(card, ms, full) {
   card.style.setProperty('--ak-delay', `${Math.round(ms - full)}ms`);
   timedClass(card, 'akebono', ms);
 }
+/** かくれんぼ：ことばが 出たり かくれたりする。full＝術ぜんたいの長さ、ms＝のこり */
+export function kakurenboFor(card, ms, full) {
+  card.style.setProperty('--kk-delay', `${Math.round(ms - full)}ms`);
+  timedClass(card, 'kakurenbo', ms);
+}
 /** 煙玉：下半分がけむりで見えない */
 export const smokeFor = (card, ms) => timedClass(card, 'smoked', ms);
 /** 揺らし：文字がゆれる */

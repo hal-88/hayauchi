@@ -7,7 +7,7 @@
 // ・術どうしがぶつかったら先に押したほうが優先（clash.js）。効き目は巻物が開く直前（lock）に、全員の記録からまとめて決める
 import { RomajiMatcher } from '../logic/romaji.js';
 import { JUTSU_RULES, jutsuOf, jutsuName, canUseJutsu, shortenKana, leaderToSteal } from '../logic/jutsu.js';
-import { jutsuChipHtml, showJutsuBanner, blurFor, freezeFor, shockFor, akebonoFor, hideKana, jutsuHintHtml, drawJutsuHint, nudgeHint, flashCard, smokeFor, wobbleFor, flipFor, showFake, keyHelp, showYokoku, clearYokoku } from '../ui/jutsuUi.js';
+import { jutsuChipHtml, showJutsuBanner, blurFor, freezeFor, shockFor, akebonoFor, kakurenboFor, hideKana, jutsuHintHtml, drawJutsuHint, nudgeHint, flashCard, smokeFor, wobbleFor, flipFor, showFake, keyHelp, showYokoku, clearYokoku } from '../ui/jutsuUi.js';
 import { NJ_RULES, NJ_PASSIVE, PASSIVE_RULES, canUseNinjutsu, shoryakuKana, gozaruWord, joushaWord, extendWord, kakushidamaPoints, undameshiPick, kagenuiTargets, fakeWordFor, ninjaJutsuLimit, rengekiKana, kishikaiseiKana } from '../logic/ninjutsuRules.js';
 import { effectiveActs, resolveHits, passivesOn, lastOthersAct } from '../logic/clash.js';
 import { getNinjutsu } from '../data/ninjutsu.js';
@@ -421,6 +421,7 @@ export function showOnlineBattle(el, go, { code }) {
         sfx.thunk();
       }
       if (id === 'akebono' && left(NJ_RULES.akebonoMs) > 0) akebonoFor(card, left(NJ_RULES.akebonoMs), NJ_RULES.akebonoMs);
+      if (id === 'kakurenbo' && left(NJ_RULES.kakurenboMs) > 0) kakurenboFor(card, left(NJ_RULES.kakurenboMs), NJ_RULES.kakurenboMs);
       if (id === 'kakuremi') hideKana(card, true);
       if (id === 'kemuridama' && left(NJ_RULES.smokeMs) > 0) smokeFor(card, left(NJ_RULES.smokeMs));
       if (id === 'yurashi' && left(NJ_RULES.wobbleMs) > 0) wobbleFor(card, left(NJ_RULES.wobbleMs));
