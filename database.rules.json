@@ -127,7 +127,7 @@
             ".validate": "newData.isBoolean()"
           },
           "mode": {
-            ".validate": "newData.val() === 'inazuma'"
+            ".validate": "newData.val() === 'inazuma' || newData.val() === 'midare'"
           },
           "$other": {
             ".validate": false
@@ -194,6 +194,31 @@
           },
           "$other": {
             ".validate": false
+          }
+        },
+        "md": {
+          "seed": {
+            ".write": "auth != null && root.child('rooms/' + $code + '/meta/host').val() === auth.uid",
+            ".validate": "newData.isNumber()"
+          },
+          "startAt": {
+            ".write": "auth != null && root.child('rooms/' + $code + '/meta/host').val() === auth.uid",
+            ".validate": "newData.isNumber()"
+          },
+          "kills": {
+            "$id": {
+              ".write": "auth != null && !data.exists() && root.child('rooms/' + $code + '/members/' + auth.uid).exists() && root.child('rooms/' + $code + '/meta/status').val() === 'playing'",
+              ".validate": "$id.matches(/^[0-3]_[0-9]{1,3}$/) && newData.hasChildren(['uid', 'at']) && newData.child('uid').val() === auth.uid && newData.child('at').isNumber()",
+              "uid": {
+                ".validate": "newData.isString()"
+              },
+              "at": {
+                ".validate": "newData.isNumber()"
+              },
+              "$other": {
+                ".validate": false
+              }
+            }
           }
         },
         "rounds": {

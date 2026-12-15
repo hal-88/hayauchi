@@ -91,6 +91,8 @@ export const SCROLL_RULES = {
   inazumaFirstWin: 2, // そのLvのCPUに はじめて勝った
   inazumaJoin: 1, // イナズマ決戦の部屋の決闘に参加
   inazumaRoomWin: 2, // イナズマ決戦の部屋の決闘で1位
+  midareJoin: 1, // かくれ忍者をうて！の部屋の取り合いに参加
+  midareRoomWin: 2, // かくれ忍者をうて！の部屋の取り合いで1位
   bestBonus: 2, // 60秒・枕草子・イナズマ決戦で自己ベストを更新した
   rates: [0.6, 0.3, 0.1], // ★・★★・★★★ の出る確率
 };

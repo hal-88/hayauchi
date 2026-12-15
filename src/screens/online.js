@@ -9,6 +9,8 @@ import { showTitle } from './title.js';
 import { showOnlineBattle } from './onlineBattle.js';
 import { showInazumaRoom } from './inazumaRoom.js';
 import { showInazuma } from './inazuma.js';
+import { showMidareRoom } from './midareRoom.js';
+import { showMidare } from './midare.js';
 
 const TESTMODE_HTML = () =>
   isLocalMode() ? '<p class="testmode">テストモード：このパソコンの別のタブどうしだけで対戦できます（Firebase の設定まち）</p>' : '';
@@ -16,11 +18,12 @@ const TESTMODE_HTML = () =>
 /** 最初の画面：部屋を作る or 入る。mode＝'inazuma' なら イナズマ決戦の部屋を作る */
 export function showOnlineMenu(el, go, { mode = null } = {}) {
   const iz = mode === 'inazuma';
-  const back = () => go(iz ? showInazuma : showTitle);
+  const md = mode === 'midare';
+  const back = () => go(iz ? showInazuma : md ? showMidare : showTitle);
   el.innerHTML = `
     <section class="online-menu panel-page">
-      <h2>${iz ? '⚡ イナズマ決戦：みんなで決闘' : 'みんなでたいせん'}</h2>
-      <p class="sub">${iz ? '2〜4人で、出た文字を いちばん早く押した人に1点！' : '2〜4人で、同じことばを早く打ち切った人に1点！'}</p>
+      <h2>${iz ? '⚡ イナズマ決戦：みんなで決闘' : md ? '🥷 かくれ忍者をうて！：みんなで取り合い' : 'みんなでたいせん'}</h2>
+      <p class="sub">${iz ? '2〜4人で、出た文字を いちばん早く押した人に1点！' : md ? '2〜4人で、同じ敵を取り合い！ 30秒で いちばん多く たおした人の勝ち' : '2〜4人で、同じことばを早く打ち切った人に1点！'}</p>
       <div class="choice">
         <button class="choice-btn" type="button" data-act="create">
           <span class="big-icon">🏯</span>
@@ -193,7 +196,11 @@ export function showLobby(el, go, { code, mode: entry = null }) {
 
     const target = room.meta.target;
     const iz = room.meta.mode === 'inazuma';
-    if (iAmHost) {
+    const md = room.meta.mode === 'midare';
+    if (md) {
+      // かくれ忍者をうて！：点数ではなく 30秒 の勝負
+      $('.lobby-target').innerHTML = '<span>ルール</span><b class="target on">30秒で 何人 たおせるか</b>';
+    } else if (iAmHost) {
       $('.lobby-target').innerHTML = `<span>なん点とったら勝ち？</span>${(iz ? ONLINE.inazumaTargets : ONLINE.targets)
         .map((t) => `<button type="button" class="target ${t === target ? 'on' : ''}" data-target="${t}">${t}点先取</button>`)
         .join('')}`;
@@ -210,11 +217,12 @@ export function showLobby(el, go, { code, mode: entry = null }) {
     // モード：ふつう／真剣勝負（1回まちがえたら、その問題はもう打てない）
     const hard = !!room.meta.hard;
     // 2026-12-08 ゆぐ：イナズマ決戦も、ふつう・真剣勝負の横でえらべる（1文字の早押し。inazumaRoom.js）
-    const cur = iz ? 'inazuma' : hard ? 'hard' : 'normal';
+    const cur = iz ? 'inazuma' : md ? 'midare' : hard ? 'hard' : 'normal';
     const MODES = [
       ['normal', 'ふつう', 'まちがえても、そのまま打ちつづけられる'],
       ['hard', '⚔ 真剣勝負', '1回まちがえたら、その問題はもう打てない！'],
       ['inazuma', '⚡ イナズマ決戦', '文字が1つ出たら 最速で押す。出る前に押すと その回は休み'],
+      ['midare', '🥷 かくれ忍者をうて！', '森に かくれた忍者を 取り合い！ 先に打ち切った人が たおせる（30秒）'],
     ];
     const [, curLabel, curDesc] = MODES.find(([id]) => id === cur);
     const modeDesc = `<small class="mode-desc">${curDesc}</small>`;
@@ -229,7 +237,7 @@ export function showLobby(el, go, { code, mode: entry = null }) {
           // 先取点のえらび方がちがうので、ない数だったら そのモードの最初の数にする
           const list = toIz ? ONLINE.inazumaTargets : ONLINE.targets;
           const db = await getDb();
-          await db.update(`rooms/${code}/meta`, { hard: id === 'hard', mode: toIz ? 'inazuma' : null, target: list.includes(target) ? target : list[0] });
+          await db.update(`rooms/${code}/meta`, { hard: id === 'hard', mode: toIz ? 'inazuma' : id === 'midare' ? 'midare' : null, target: list.includes(target) ? target : list[0] });
           sfx.click();
         })
       );
@@ -292,7 +300,7 @@ export function showLobby(el, go, { code, mode: entry = null }) {
       if (r.meta.status === 'playing') {
         left = true; // この画面の役目はおわり（部屋からは出ない）
         stop?.();
-        go(r.meta.mode === 'inazuma' ? showInazumaRoom : showOnlineBattle, { code });
+        go(r.meta.mode === 'inazuma' ? showInazumaRoom : r.meta.mode === 'midare' ? showMidareRoom : showOnlineBattle, { code });
         return;
       }
       const prevCount = prev ? Object.keys(prev.members || {}).length : 0;

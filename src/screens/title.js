@@ -1,7 +1,7 @@
 import { showSolo } from './solo.js';
-import { showSixty } from './sixty.js';
 import { showMakura } from './makura.js';
 import { showInazuma } from './inazuma.js';
+import { showMidare } from './midare.js';
 import { showCpuSetup } from './cpuSetup.js';
 import { showNinjaSelect } from './ninjaSelect.js';
 import { showNinjutsuSelect } from './ninjutsuSelect.js';
@@ -51,7 +51,7 @@ export function showTitle(el, go) {
           <button class="btn" type="button" data-go="online"><kbd>2</kbd> みんなでたいせん <small>2〜4人</small></button>
           <div class="menu-row">
             <button class="btn" type="button" data-go="solo"><kbd>3</kbd> ひとりでしゅぎょう <small>10問</small></button>
-            <button class="btn" type="button" data-go="sixty"><kbd>4</kbd> 🏆 60秒チャレンジ</button>
+            <button class="btn" type="button" data-go="midare"><kbd>4</kbd> 🥷 かくれ忍者をうて！</button>
             <button class="btn" type="button" data-go="makura"><kbd>5</kbd> 📜 枕草子チャレンジ</button>
             <button class="btn" type="button" data-go="inazuma"><kbd>6</kbd> ⚡ イナズマ決戦</button>
           </div>
@@ -71,16 +71,16 @@ export function showTitle(el, go) {
     cpu: () => go(showCpuSetup),
     online: () => go(showOnlineMenu),
     solo: () => go(showSolo),
-    sixty: () => go(showSixty),
     makura: () => go(showMakura),
     inazuma: () => go(showInazuma),
+    midare: () => go(showMidare),
     ninja: () => go(showNinjaSelect),
     ninjutsu: () => go(showNinjutsuSelect),
     learn: () => go(showLearn),
     kura: () => go(showKura),
   };
   el.querySelectorAll('[data-go]').forEach((b) => b.addEventListener('click', routes[b.dataset.go]));
-  const keys = { Enter: 'cpu', 1: 'cpu', 2: 'online', 3: 'solo', 4: 'sixty', 5: 'makura', 6: 'inazuma', 7: 'ninja', 8: 'ninjutsu', 9: 'learn', 0: 'kura' };
+  const keys = { Enter: 'cpu', 1: 'cpu', 2: 'online', 3: 'solo', 4: 'midare', 5: 'makura', 6: 'inazuma', 7: 'ninja', 8: 'ninjutsu', 9: 'learn', 0: 'kura' };
   const onKey = (e) => {
     const r = keys[e.key];
     if (!r) return;

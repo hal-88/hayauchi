@@ -19,6 +19,7 @@ function fresh() {
     solo: { bestMs: null },
     sixty: { best: null }, // 60秒チャレンジの自己ベスト { words, keys }
     makura: { best: null }, // 枕草子チャレンジの自己ベスト { ms, miss }（ms はミスの +0.5秒こみ）
+    midare: { best: null }, // かくれ忍者をうて！の自己ベスト { count, miss }
     inazuma: { best: null, wins: {} }, // イナズマ決戦：best＝5回の合計の自己ベスト { ms, miss }（ms は +0.5秒こみ）、wins＝CPU決闘で勝った数（Lvごと）
   };
 }
@@ -36,6 +37,7 @@ try {
       solo: { ...f.solo, ...raw.solo },
       sixty: { ...f.sixty, ...raw.sixty },
       makura: { ...f.makura, ...raw.makura },
+      midare: { ...f.midare, ...raw.midare },
       inazuma: { ...f.inazuma, ...raw.inazuma },
       ninjas: [...new Set([...f.ninjas, ...(raw.ninjas || [])])],
       items: [...new Set([...f.items, ...(raw.items || [])])],
@@ -210,6 +212,23 @@ export function recordSixty(words, keys) {
   const b = data.sixty.best;
   const isBest = !b || words > b.words || (words === b.words && keys > b.keys);
   if (isBest) data.sixty.best = { words, keys };
+  persist();
+  return isBest;
+}
+
+/** かくれ忍者をうて！の部屋の取り合いの巻物（参加1本＋1位で2本） */
+export function recordMidareRoom(rank) {
+  const n = SCROLL_RULES.midareJoin + (rank === 1 ? SCROLL_RULES.midareRoomWin : 0);
+  addScrolls(n);
+  persist();
+  return n;
+}
+
+/** かくれ忍者をうて！の記録（たおした人数。同じ人数ならミスが少ないほう）。自己ベストなら true */
+export function recordMidare(count, miss) {
+  const b = data.midare.best;
+  const isBest = count > 0 && (!b || count > b.count || (count === b.count && miss < b.miss));
+  if (isBest) data.midare.best = { count, miss };
   persist();
   return isBest;
 }

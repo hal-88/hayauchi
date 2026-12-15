@@ -3415,14 +3415,22 @@ svg.flip {
 .lobby-mode {
   flex-wrap: wrap;
 }
+/* たてが短い iPad：説明の行がふえたぶん、すきまをつめる */
+@media (max-height: 700px) {
+  .lobby {
+    gap: 7px;
+  }
+}
 .lobby-mode .target.hard.on {
   background: #2b2a33;
   border-color: #2b2a33;
   color: #fff;
 }
 .mode-desc {
-  max-width: 16em;
-  text-align: left;
+  /* モードが4つにふえて 横に入らなくなったので、説明は下の行に（2026-12-15） */
+  flex: 1 0 100%;
+  margin-top: -6px;
+  text-align: center;
   line-height: 1.3;
   font-size: 13px;
   font-weight: 700;
@@ -4530,4 +4538,549 @@ svg.flip {
 .net-banner.cut {
   border-color: #ff7a6b;
   background: rgba(96, 20, 20, 0.94);
+}
+
+/* ---- しゅりけん乱れ打ち（2文字のことばの敵を 30秒で何人たおせるか） ---- */
+.md-one .sixty-body {
+  grid-template-columns: minmax(0, 560px);
+  justify-content: center;
+}
+.midare {
+  justify-content: flex-start;
+}
+.md-stage {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  border-radius: var(--radius);
+  border: 2px solid rgba(255, 255, 255, 0.2);
+  background: #15343c;
+  overflow: hidden;
+}
+.md-stage.shake {
+  animation: shake 0.22s;
+}
+.md-me {
+  z-index: 3;
+  position: absolute;
+  left: 50%;
+  bottom: 1%;
+  transform: translateX(-50%);
+}
+.md-me-ninja {
+  display: block;
+  height: clamp(90px, 21vh, 150px);
+  width: auto;
+}
+.md-me.throw {
+  animation: md-throw 0.18s ease-out;
+}
+@keyframes md-throw {
+  40% { transform: translateX(-50%) translateY(-10px) scale(1.08); }
+}
+/* 敵の出る場所：列ごとに 木（tree）・地面（run）・しげみ（bush）の3つ。敵は .md-clip の中に入って、木やしげみの かげから出てくる */
+.md-stage {
+  --md-nh: clamp(64px, 15vh, 108px); /* 敵の忍者の高さ */
+  --md-kf: clamp(26px, 5.2vh, 40px); /* 札の ひらがな */
+  --md-rf: clamp(15px, 2.7vh, 21px); /* 札の ローマ字 */
+  --md-ew: 132px;
+  --mv: clamp(48px, 8vw, 96px); /* 走りまわる はば */
+  --md-eh: calc(var(--md-nh) + var(--md-kf) * 1.15 + var(--md-rf) * 1.2 + 9px);
+}
+.md-spot {
+  position: absolute;
+  width: var(--md-ew);
+  height: var(--md-eh);
+  transform: translateX(-50%);
+}
+.md-spot.k-tree { top: 10%; --jh: 34px; }
+.md-spot.k-run { top: 16%; --jh: 56px; }
+.md-spot.k-bush { top: 23%; --jh: 78px; } /* --jh＝とびはねる高さ（上に はみ出ないように 場所ごと） */
+.md-spot.k-tree.s-l { margin-left: 26px; }
+.md-spot.k-tree.s-r { margin-left: -26px; }
+/* 切りぬく わく：かくれる がわ だけ ぴったり、ほかは広く（ふっとぶ動きが切れないように） */
+.md-clip {
+  --ct: -70px;
+  --cr: -70px;
+  --cb: -40px;
+  --cl: -70px;
+  position: absolute;
+  inset: var(--ct) var(--cr) var(--cb) var(--cl);
+}
+.k-bush .md-clip {
+  --cb: 6px;
+  overflow: hidden;
+}
+.md-spot .md-clip.free {
+  overflow: visible;
+}
+/* はしの列は、舞台の外に はみ出ないように 動くはばを小さく */
+.md-spot[data-lane='0'],
+.md-spot[data-lane='3'] {
+  --mv: clamp(28px, 4.2vw, 50px);
+}
+.k-tree.s-l .md-clip {
+  --cl: 8px;
+  overflow: hidden;
+}
+.k-tree.s-r .md-clip {
+  --cr: 8px;
+  overflow: hidden;
+}
+.md-enemy {
+  position: absolute;
+  left: calc(-1 * var(--cl));
+  top: calc(-1 * var(--ct));
+  width: var(--md-ew);
+  height: var(--md-eh);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+}
+.md-wob {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+/* 出てくる */
+.k-bush .md-enemy { animation: md-in-up 0.28s cubic-bezier(0.2, 1.4, 0.5, 1) both; }
+.k-tree.s-l .md-enemy { animation: md-in-l 0.28s cubic-bezier(0.2, 1.3, 0.5, 1) both; }
+.k-tree.s-r .md-enemy { animation: md-in-r 0.28s cubic-bezier(0.2, 1.3, 0.5, 1) both; }
+.k-run .md-enemy { animation: md-in-run var(--run-ms, 400ms) linear both; }
+@keyframes md-in-up { from { transform: translateY(110%); } }
+@keyframes md-in-l { from { transform: translateX(-115%); } }
+@keyframes md-in-r { from { transform: translateX(115%); } }
+@keyframes md-in-run { from { transform: translateX(var(--run)); } }
+/* 出ている間の動き：しげみ＝ときどき しゃがむ／木＝ときどき かげに ひっこむ／地面＝ぴょんぴょん 左右に動く */
+.k-bush .md-wob { animation: md-duck 3.2s ease-in-out 0.6s infinite; }
+.k-tree.s-l .md-wob { animation: md-peek-l 3s ease-in-out 0.6s infinite; }
+.k-tree.s-r .md-wob { animation: md-peek-r 3s ease-in-out 0.6s infinite; }
+.k-run .md-wob { animation: md-hop 1.8s linear 0.2s infinite; }
+@keyframes md-duck {
+  0%, 58%, 100% { transform: translateY(0); }
+  70%, 86% { transform: translateY(18px); }
+}
+@keyframes md-peek-l {
+  0%, 58%, 100% { transform: translateX(0); }
+  70%, 86% { transform: translateX(-16px); }
+}
+@keyframes md-peek-r {
+  0%, 58%, 100% { transform: translateX(0); }
+  70%, 86% { transform: translateX(16px); }
+}
+@keyframes md-hop {
+  0%, 50%, 100% { transform: translate(0, 0); }
+  12% { transform: translate(-6px, -6px); }
+  25% { transform: translate(-12px, 0); }
+  37% { transform: translate(-6px, -6px); }
+  62% { transform: translate(6px, -6px); }
+  75% { transform: translate(12px, 0); }
+  87% { transform: translate(6px, -6px); }
+}
+/* にげる（出てきた所へ もどる） */
+.k-bush .md-enemy.out { animation: md-out-up 0.3s ease-in forwards; }
+.k-tree.s-l .md-enemy.out { animation: md-out-l 0.3s ease-in forwards; }
+.k-tree.s-r .md-enemy.out { animation: md-out-r 0.3s ease-in forwards; }
+.k-run .md-enemy.out { animation: md-out-run var(--run-ms, 400ms) ease-in forwards; }
+@keyframes md-out-up { to { transform: translateY(110%); } }
+@keyframes md-out-l { to { transform: translateX(-115%); } }
+@keyframes md-out-r { to { transform: translateX(115%); } }
+@keyframes md-out-run { to { transform: translateX(var(--run)); } }
+.md-enemy.out .md-sign {
+  opacity: 0.5;
+}
+/* ---- 森の絵（src/ui/forest.js の SVG）：背景 → 葉っぱ → 敵 → みき・しげみ の順に重なる ---- */
+.md-bg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.md-ff {
+  animation: md-ff 4.2s ease-in-out infinite;
+}
+@keyframes md-ff {
+  0%, 100% { opacity: 0.15; transform: translate(0, 0); }
+  50% { opacity: 1; transform: translate(10px, -14px); }
+}
+.md-lamp-glow {
+  animation: md-lamp 2.6s ease-in-out infinite;
+}
+@keyframes md-lamp {
+  50% { opacity: 0.6; }
+}
+.md-owl {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: md-owl 4.5s infinite;
+}
+@keyframes md-owl {
+  0%, 90%, 100% { transform: scaleY(1); }
+  94% { transform: scaleY(0.1); }
+}
+/* 葉っぱ：木のみきの まん中に合わせる（みきは 敵の わく の外がわ 12px の所） */
+.md-leafwrap {
+  position: absolute;
+  top: 10%;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+}
+.md-leaf {
+  position: absolute;
+  top: -96px;
+  width: 280px;
+  height: auto;
+}
+.md-leafwrap.s-l .md-leaf { left: -192px; }
+.md-leafwrap.s-r .md-leaf { left: -88px; transform: scaleX(-1); }
+/* みき（敵の手前）：上は舞台の外まで、下は根っこが広がる */
+.md-tree {
+  position: absolute;
+  z-index: 2;
+  top: -70px;
+  width: 112px;
+  height: calc(100% + 100px);
+  pointer-events: none;
+}
+.s-l .md-tree { left: -68px; }
+.s-r .md-tree { right: -68px; transform: scaleX(-1); }
+/* しげみ（敵の手前） */
+.md-bush {
+  position: absolute;
+  z-index: 2;
+  left: -24px;
+  bottom: -22px;
+  width: calc(100% + 48px);
+  height: 54px;
+  pointer-events: none;
+}
+/* ドロン！の けむり */
+.md-puff {
+  position: absolute;
+  z-index: 5;
+  width: 116px;
+  height: 116px;
+  margin: -58px 0 0 -58px;
+  pointer-events: none;
+  animation: md-puff 0.46s ease-out forwards;
+}
+.md-puff svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+@keyframes md-puff {
+  from { transform: scale(0.3); opacity: 0.95; }
+  to { transform: scale(1.3) translateY(-16px); opacity: 0; }
+}
+/* ---- 忍者ごとの性格（midare.js の PERS）。in-＝出方・x-＝にげ方・p-＝出ている間の動き ---- */
+.md-spot .md-enemy.in-run { animation: md-in-run var(--run-ms, 400ms) linear both; }
+.md-spot .md-enemy.in-poof { animation: md-in-poof 0.22s cubic-bezier(0.2, 1.5, 0.5, 1) both; }
+@keyframes md-in-poof { from { transform: scale(0.1); opacity: 0; } }
+.md-stage .md-spot .md-enemy.x-run.out { animation: md-out-run var(--run-ms, 400ms) ease-in forwards; }
+.md-stage .md-spot .md-enemy.x-poof.out { animation: md-out-poof 0.18s ease-in forwards; }
+@keyframes md-out-poof { to { transform: scale(0.1); opacity: 0; } }
+/* 風：左右に走りまわる */
+.md-enemy.p-dash .md-wob { animation: md-dash 1.9s ease-in-out infinite; }
+@keyframes md-dash {
+  0%, 100% { transform: translateX(0) rotate(0); }
+  12% { transform: translateX(calc(var(--mv) * 0.6)) rotate(8deg); }
+  25% { transform: translateX(var(--mv)) rotate(0); }
+  38% { transform: translateX(calc(var(--mv) * 0.4)) rotate(-8deg); }
+  62% { transform: translateX(calc(var(--mv) * -0.6)) rotate(-8deg); }
+  75% { transform: translateX(calc(var(--mv) * -1)) rotate(0); }
+  88% { transform: translateX(calc(var(--mv) * -0.4)) rotate(8deg); }
+}
+/* 氷：すーっと すべる */
+.md-enemy.p-slide .md-wob { animation: md-slide 3.4s ease-in-out infinite; }
+@keyframes md-slide {
+  0%, 100% { transform: translateX(calc(var(--mv) * -0.8)) rotate(-5deg); }
+  50% { transform: translateX(calc(var(--mv) * 0.8)) rotate(5deg); }
+}
+/* 炎・龍：あばれまわる（とぶ・ちゅう返り） */
+.md-enemy.p-wild .md-wob { animation: md-wild 2.8s linear 0.3s infinite; }
+@keyframes md-wild {
+  0% { transform: translate(0, 0) rotate(0); }
+  9% { transform: translate(calc(var(--mv) * -0.5), calc(var(--jh) * -0.7)) rotate(-16deg); }
+  18% { transform: translate(calc(var(--mv) * -0.9), 0) rotate(0); }
+  27% { transform: translate(calc(var(--mv) * -0.2), calc(var(--jh) * -0.9)) rotate(14deg); }
+  36% { transform: translate(calc(var(--mv) * 0.5), 0) rotate(0); }
+  48% { transform: translate(calc(var(--mv) * 0.8), calc(var(--jh) * -1)) rotate(180deg); }
+  60% { transform: translate(var(--mv), 0) rotate(360deg); }
+  70% { transform: translate(calc(var(--mv) * 0.4), calc(var(--jh) * -0.5)) rotate(346deg); }
+  80% { transform: translate(calc(var(--mv) * -0.3), 0) rotate(360deg); }
+  90% { transform: translate(calc(var(--mv) * -0.1), calc(var(--jh) * -0.6)) rotate(372deg); }
+  100% { transform: translate(0, 0) rotate(360deg); }
+}
+/* 月：高くとびはねる */
+.md-enemy.p-jump .md-wob {
+  transform-origin: 50% 100%;
+  animation: md-jump 1.7s 0.3s infinite;
+}
+@keyframes md-jump {
+  0%, 100% { transform: translate(calc(var(--mv) * -0.4), 0) scale(1.08, 0.9); animation-timing-function: ease-out; }
+  25% { transform: translate(0, calc(var(--jh) * -1.15)) scale(0.96, 1.06); animation-timing-function: ease-in; }
+  50% { transform: translate(calc(var(--mv) * 0.4), 0) scale(1.08, 0.9); animation-timing-function: ease-out; }
+  75% { transform: translate(0, calc(var(--jh) * -1.15)) scale(0.96, 1.06); animation-timing-function: ease-in; }
+}
+/* 雷・影：そわそわ（雷は ドロン！と場所をかえる。影は すぐ消える） */
+.md-enemy.p-warp .md-wob,
+.md-enemy.p-quick .md-wob { animation: md-jit 0.36s linear infinite; }
+@keyframes md-jit {
+  0%, 100% { transform: translate(0, 0); }
+  25% { transform: translate(-5px, -3px); }
+  75% { transform: translate(5px, -3px); }
+}
+.md-enemy.p-quick .md-ninja { opacity: 0.85; }
+/* 鉄：どっしり大きい（動きは 場所ごとの ふつうの動き） */
+.md-enemy.p-heavy .md-ninja {
+  transform: scale(1.14);
+  transform-origin: 50% 100%;
+}
+/* 霧：かくれたり出たり（ねらって打ちはじめたら、出たままになる） */
+.k-bush .md-enemy.p-sneak .md-wob { animation: md-sneak-up 2.6s ease-in-out 1s infinite; }
+.k-tree.s-l .md-enemy.p-sneak .md-wob { animation: md-sneak-l 2.6s ease-in-out 1s infinite; }
+.k-tree.s-r .md-enemy.p-sneak .md-wob { animation: md-sneak-r 2.6s ease-in-out 1s infinite; }
+@keyframes md-sneak-up {
+  0%, 12%, 62%, 100% { transform: translateY(0); }
+  24%, 50% { transform: translateY(108%); }
+}
+@keyframes md-sneak-l {
+  0%, 12%, 62%, 100% { transform: translateX(0); }
+  24%, 50% { transform: translateX(-112%); }
+}
+@keyframes md-sneak-r {
+  0%, 12%, 62%, 100% { transform: translateX(0); }
+  24%, 50% { transform: translateX(112%); }
+}
+.md-spot .md-enemy.p-sneak.locked .md-wob { animation: none; }
+/* 打ち切られた・にげる ときは、その場で 動きを止める（手裏剣が ねらった所に当たるように） */
+.md-spot .md-enemy.done .md-wob,
+.md-spot .md-enemy.hit .md-wob,
+.md-spot .md-enemy.out .md-wob {
+  animation-play-state: paused;
+}
+.md-ninja {
+  display: block;
+  height: clamp(64px, 15vh, 108px);
+  width: auto;
+}
+.md-sign {
+  position: relative;
+  z-index: 1;
+  min-width: 104px;
+  margin-bottom: -4px;
+  padding: 2px 14px 5px;
+  text-align: center;
+  background: var(--washi);
+  border: 3px solid var(--wood);
+  border-radius: 12px;
+  box-shadow: 0 4px 0 rgba(0, 0, 0, 0.28);
+  transition: transform 0.08s;
+}
+.md-kana {
+  font-size: clamp(26px, 5.2vh, 40px);
+  font-weight: 800;
+  line-height: 1.15;
+  letter-spacing: 0.08em;
+  white-space: nowrap;
+}
+.md-kana .done,
+.md-roma .typed {
+  color: var(--shu);
+}
+.md-roma {
+  font-family: var(--mono);
+  font-size: clamp(15px, 2.7vh, 21px);
+  font-weight: 700;
+  line-height: 1.2;
+  color: var(--ink-soft);
+}
+.md-roma .next {
+  color: var(--ink);
+  background: #ffe7a8;
+  border-bottom: 3px solid var(--shu);
+  border-radius: 3px;
+}
+/* ねらっている敵 */
+.md-enemy.locked .md-sign {
+  border-color: var(--shu);
+  box-shadow: 0 0 0 4px rgba(214, 64, 43, 0.4), 0 4px 0 rgba(0, 0, 0, 0.28);
+  transform: scale(1.08);
+}
+.md-enemy.done .md-sign {
+  opacity: 0.6;
+}
+.md-spot .md-enemy.hit {
+  animation: md-hit 0.3s ease-in forwards;
+}
+@keyframes md-hit {
+  0% { opacity: 1; filter: brightness(2.4); }
+  100% { transform: translateY(-34px) rotate(40deg) scale(0.3); opacity: 0; }
+}
+/* ミスのあと 0.3秒 うごけない */
+.md-stage.stopped .md-sign {
+  filter: grayscale(0.7);
+}
+.md-shk {
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 6;
+  width: 44px;
+  height: 44px;
+  margin: -22px 0 0 -22px;
+  pointer-events: none;
+  animation: md-fly var(--fly, 150ms) linear both;
+}
+.md-shk .shuriken-svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+@keyframes md-fly {
+  from { transform: translate(var(--sx), var(--sy)) rotate(0deg); }
+  to { transform: translate(var(--ex), var(--ey)) rotate(720deg); }
+}
+.md-count {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+}
+.md-num {
+  font-family: var(--brush);
+  font-size: clamp(90px, 26vh, 180px);
+  line-height: 1;
+  color: #fff;
+  text-shadow: 0 6px 0 rgba(0, 0, 0, 0.35);
+  animation: pop 0.3s ease-out;
+}
+.md-over {
+  padding: 4px 36px 8px;
+  font-family: var(--brush);
+  font-size: clamp(52px, 13vh, 104px);
+  line-height: 1.2;
+  color: #fff;
+  background: var(--shu);
+  border-radius: 18px;
+  box-shadow: 0 8px 0 var(--shu-dark);
+  animation: pop 0.3s ease-out;
+}
+.md-stage.over .md-enemy {
+  opacity: 0.45;
+}
+
+/* しゅりけん乱れ打ち：みんなで取り合い（下に 2〜4人の忍者がならぶ） */
+.md-players {
+  z-index: 3;
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 1%;
+  display: flex;
+  justify-content: space-evenly;
+  align-items: flex-end;
+}
+.md-p {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+.md-p-ninja {
+  display: block;
+  height: clamp(70px, 16vh, 116px);
+  width: auto;
+}
+.md-p.throw .md-p-ninja {
+  animation: md-throw-p 0.18s ease-out;
+}
+@keyframes md-throw-p {
+  40% { transform: translateY(-10px) scale(1.08); }
+}
+.md-p.me::before {
+  content: 'あなた';
+  padding: 0 10px;
+  font-size: 12px;
+  font-weight: 800;
+  color: #fff;
+  background: var(--shu);
+  border-radius: 999px;
+}
+.md-tag {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: baseline;
+  gap: 3px;
+  margin-top: -6px;
+  padding: 1px 12px 2px;
+  font-weight: 800;
+  white-space: nowrap;
+  background: var(--panel);
+  border: 2px solid var(--line);
+  border-radius: 999px;
+}
+.md-p.me .md-tag {
+  border-color: var(--shu);
+  box-shadow: 0 0 0 3px rgba(214, 64, 43, 0.3);
+}
+.md-tag.pop {
+  animation: pop 0.25s ease-out;
+}
+.md-p-name {
+  max-width: 7em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: 14px;
+}
+.md-p-cnt {
+  margin-left: 5px;
+  font-family: var(--brush);
+  font-weight: 400;
+  font-size: clamp(22px, 4vh, 30px);
+  line-height: 1;
+  color: var(--shu);
+}
+.md-tag small {
+  font-size: 12px;
+}
+.md-p.gone {
+  opacity: 0.4;
+  filter: grayscale(1);
+}
+/* とられた！・おしい！ */
+.md-float {
+  position: absolute;
+  z-index: 5;
+  z-index: 7;
+  padding: 3px 16px;
+  font-size: clamp(20px, 3.6vh, 26px);
+  font-weight: 800;
+  white-space: nowrap;
+  color: #fff;
+  background: var(--shu);
+  border: 3px solid #fff;
+  border-radius: 999px;
+  box-shadow: 0 4px 0 rgba(0, 0, 0, 0.3);
+  pointer-events: none;
+  animation: md-float 1.1s ease-out forwards;
+}
+@keyframes md-float {
+  from { opacity: 0; transform: translate(-50%, 70%) scale(0.6); }
+  15% { opacity: 1; transform: translate(-50%, 20%) scale(1.1); }
+  70% { opacity: 1; transform: translate(-50%, -10%) scale(1); }
+  to { opacity: 0; transform: translate(-50%, -40%) scale(1); }
+}
+.md-wait {
+  font-family: var(--brush);
+  font-size: clamp(28px, 6vh, 44px);
+  color: #fff;
+  text-shadow: 0 3px 0 rgba(0, 0, 0, 0.35);
 }
