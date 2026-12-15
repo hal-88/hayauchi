@@ -10,10 +10,10 @@ function getLayer() {
   return layer;
 }
 
-const SHURIKEN = `<svg viewBox="-10 -10 20 20"><path d="M0-9 L2-2 L9 0 L2 2 L0 9 L-2 2 L-9 0 L-2-2z" fill="#4a5160"/><circle r="2" fill="#dfe4ec"/></svg>`;
-const STAR = `<svg viewBox="-10 -10 20 20"><path d="M0-9 L2.6-2.8 L9-2.8 L3.8 1.2 L5.6 8 L0 4 L-5.6 8 L-3.8 1.2 L-9-2.8 L-2.6-2.8z" fill="#ffd34d"/></svg>`;
-const BOLT = `<svg viewBox="0 0 20 30"><polygon points="12,0 2,16 9,16 6,30 18,11 11,11 15,0" fill="#ffe04a" stroke="#c99a00" stroke-width="1"/></svg>`;
-const PETAL = `<svg viewBox="0 0 20 20"><path d="M10 1 C16 6 16 14 10 19 C4 14 4 6 10 1z" fill="#f7a8c4"/></svg>`;
+export const SHURIKEN = `<svg viewBox="-10 -10 20 20"><path d="M0-9 L2-2 L9 0 L2 2 L0 9 L-2 2 L-9 0 L-2-2z" fill="#4a5160"/><circle r="2" fill="#dfe4ec"/></svg>`;
+export const STAR = `<svg viewBox="-10 -10 20 20"><path d="M0-9 L2.6-2.8 L9-2.8 L3.8 1.2 L5.6 8 L0 4 L-5.6 8 L-3.8 1.2 L-9-2.8 L-2.6-2.8z" fill="#ffd34d"/></svg>`;
+export const BOLT = `<svg viewBox="0 0 20 30"><polygon points="12,0 2,16 9,16 6,30 18,11 11,11 15,0" fill="#ffe04a" stroke="#c99a00" stroke-width="1"/></svg>`;
+export const PETAL = `<svg viewBox="0 0 20 20"><path d="M10 1 C16 6 16 14 10 19 C4 14 4 6 10 1z" fill="#f7a8c4"/></svg>`;
 
 function part(html, cls, x, y, dx, dy, extra = {}) {
   const el = document.createElement('div');

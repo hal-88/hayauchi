@@ -40,7 +40,7 @@ export function showNinjaSelect(el, go, { first = false } = {}) {
             <span>ニックネーム <small>（${NAME_MAX}文字まで）</small></span>
             <input type="text" maxlength="${NAME_MAX}" autocomplete="off" placeholder="例：はやて" value="${esc(p?.name || '')}" />
           </label>
-          <p class="name-note">⚠ 本名（ほんとうの名前）は入れないでね</p>
+          <p class="name-note">本名（ほんとうの名前）は入れないでね</p>
           <div class="buttons">
             <button class="btn primary" type="button" data-act="ok">これで決定 <kbd>Enter</kbd></button>
             ${first ? '' : '<button class="btn" type="button" data-act="back">もどる <kbd>Esc</kbd></button>'}

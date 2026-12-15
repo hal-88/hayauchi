@@ -260,7 +260,7 @@ export function showMidare(el, go, { start = false } = {}) {
             <li>ほうっておくと にげる。あばれる忍者や すぐ消える忍者も！</li>
             <li>まちがえると 0.3秒 うごけない。術は使えないよ</li>
             <li>結果は クラスのランキングに 登録されるよ</li>
-            <li class="biwa-rule">${hasNinjutsu(OWL_NJ) ? '🦉 ふくろう仙人から【かくれんぼの術】を授かった！' : `🦉 ${OWL_COUNT}人 たおすと、森の ふくろう仙人から ひみつの忍術を授かる…`}</li>
+            <li class="biwa-rule">${hasNinjutsu(OWL_NJ) ? 'ふくろう仙人から【かくれんぼの術】を授かった！' : `${OWL_COUNT}人 たおすと、森の ふくろう仙人から ひみつの忍術を授かる…`}</li>
           </ul>
           <div class="my-best"><span>自己ベスト</span><b>${b ? `${b.count}<small>人</small>` : '<small>まだなし</small>'}</b></div>
           <div class="buttons">
@@ -458,10 +458,10 @@ function playMidare(el, go) {
             </div>
             ${
               gotOwl
-                ? `<div class="biwa-gift">${ninjutsuSealHtml(owl)}<div><b>🦉 ふくろう仙人から【${esc(owl.name)}】を授かった！</b><small>${esc(owl.desc)}</small></div><button class="btn small" type="button" data-act="set-owl">セットする</button></div>`
+                ? `<div class="biwa-gift">${ninjutsuSealHtml(owl)}<div><b>ふくろう仙人から【${esc(owl.name)}】を授かった！</b><small>${esc(owl.desc)}</small></div><button class="btn small" type="button" data-act="set-owl">セットする</button></div>`
                 : hadOwl
                   ? ''
-                  : `<div class="md-owl-bar" style="--pct:${Math.min(100, Math.round((count / OWL_COUNT) * 100))}%"><span>🦉 ふくろう仙人の ひみつの術まで</span><i></i><b>あと ${OWL_COUNT - count}人</b></div>`
+                  : `<div class="md-owl-bar" style="--pct:${Math.min(100, Math.round((count / OWL_COUNT) * 100))}%"><span>ふくろう仙人の ひみつの術まで</span><i></i><b>あと ${OWL_COUNT - count}人</b></div>`
             }
             <div class="stats">
               <div class="stat"><span>打ったキー</span><b>${keys}</b></div>

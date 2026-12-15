@@ -49,7 +49,7 @@ export function rankHtml(list, value = (r) => `${r.words}<small>こ</small>`) {
 
 export const RANK_PANEL = () => `
   <div class="sixty-rank panel">
-    <h3>🏆 クラスのランキング</h3>
+    <h3>クラスのランキング</h3>
     <div class="rank-body"><p class="rank-empty">よみこみ中…</p></div>
     ${isLocalMode() ? '<p class="testmode">テストモード：このパソコンの中だけのランキング</p>' : ''}
   </div>`;

@@ -152,7 +152,7 @@ export function showInazuma(el, go, { start = false } = {}) {
   const b = getSave().inazuma.best;
   el.innerHTML = `
     <section class="sixty inazuma iz-home panel-page">
-      <h2>⚡ イナズマ決戦</h2>
+      <h2>イナズマ決戦</h2>
       <div class="sixty-body">
         <div class="sixty-left panel">
           <p class="sixty-lead">じっと待って…<br />文字が出たら 最速で押せ！</p>
@@ -163,7 +163,7 @@ export function showInazuma(el, go, { start = false } = {}) {
             <li>CPU・みんなと決闘：先に押したほうに1点</li>
             <li>出る前に押すと おてつき。ちがうキーも +0.5秒</li>
             <li>巻物：${IZ_ROUNDS}回やりきったら1本、自己ベストで さらに2本</li>
-            <li class="biwa-rule">${hasNinjutsu(RAIJIN_NJ) ? '⚡ 雷神さまから【稲妻の術】を授かった！' : `⚡ ひとりで ${RAIJIN_MS / 1000}秒を切ると、ひみつの忍術を授かる…`}</li>
+            <li class="biwa-rule">${hasNinjutsu(RAIJIN_NJ) ? '雷神さまから【稲妻の術】を授かった！' : `ひとりで ${RAIJIN_MS / 1000}秒を切ると、ひみつの忍術を授かる…`}</li>
           </ul>
           <div class="my-best"><span>自己ベスト</span><b>${b ? timeHtml(b) : '<small>まだなし</small>'}</b></div>
           <div class="buttons">
@@ -355,7 +355,7 @@ function playInazuma(el, go) {
       <section class="sixty inazuma panel-page result">
         <div class="sixty-body">
           <div class="sixty-left panel">
-            <h2>⚡ ${IZ_ROUNDS}回の合計タイム</h2>
+            <h2>${IZ_ROUNDS}回の合計タイム</h2>
             <div class="sixty-score"><b>${sec3(total)}</b><small>秒</small></div>
             <p class="best-line">${
               isBest
@@ -365,7 +365,7 @@ function playInazuma(el, go) {
             ${scrollGainHtml(scrolls)}
             ${
               gotRaijin
-                ? `<div class="biwa-gift">${ninjutsuSealHtml(raijin)}<div><b>⚡ 雷神さまから【${esc(raijin.name)}】を授かった！</b><small>${esc(raijin.desc)}</small></div><button class="btn small" type="button" data-act="set-raijin">セットする</button></div>`
+                ? `<div class="biwa-gift">${ninjutsuSealHtml(raijin)}<div><b>雷神さまから【${esc(raijin.name)}】を授かった！</b><small>${esc(raijin.desc)}</small></div><button class="btn small" type="button" data-act="set-raijin">セットする</button></div>`
                 : ''
             }
             <ol class="iz-times">
@@ -504,7 +504,7 @@ function showDuelSetup(el, go) {
   for (const L of CPU_LEVELS) foes[L.level] = cpuNinjaFor(L.level);
   el.innerHTML = `
     <section class="setup panel-page iz-setup" data-nav="own">
-      <h2>⚡ イナズマ決戦：CPUと決闘</h2>
+      <h2>イナズマ決戦：CPUと決闘</h2>
       <p class="sixty-lead">文字が出たら、相手より先に押せ！ 先に${IZ_DUEL_TARGET}点で勝ち</p>
       <div class="setup-block">
         <div class="setup-label">CPUのつよさ <span><kbd>←</kbd><kbd>→</kbd></span></div>
@@ -688,7 +688,7 @@ function playDuel(el, go, { level, foe }) {
     el.innerHTML = `
       <section class="sixty inazuma panel-page result iz-duel-result">
         <div class="sixty-left panel">
-          <h2 class="${win ? 'win' : 'lose'}">${win ? '⚡ 決闘に勝った！' : '負けた…'}</h2>
+          <h2 class="${win ? 'win' : 'lose'}">${win ? '決闘に勝った！' : '負けた…'}</h2>
           <div class="iz-vs">
             <div class="iz-vs-side">${ninjaSvg(p.ninja, { color: eq.color, costume: eq.costume, cls: 'iz-vs-ninja' })}<span>${esc(p.name)}</span></div>
             <div class="sixty-score"><b>${score.l} － ${score.r}</b></div>

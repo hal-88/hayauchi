@@ -353,7 +353,7 @@ export function showMidareRoom(el, go, { code }) {
     el.innerHTML = `
       <section class="sixty inazuma panel-page result iz-duel-result">
         <div class="sixty-left panel">
-          <h2 class="${win ? 'win' : 'lose'}">${iGone ? '負け' : win ? '🥷 1位！' : `${myRank}位`}</h2>
+          <h2 class="${win ? 'win' : 'lose'}">${iGone ? '負け' : win ? '1位！' : `${myRank}位`}</h2>
           ${reason === 'alone' ? '<p class="best-line">ほかの人がぬけたので、ここでおしまい</p>' : ''}
           <ol class="rank-list iz-room-rank">
             ${ranked

@@ -7,6 +7,7 @@ import { esc } from './ui/typing.js';
 import { getNinja } from './data/ninjas.js';
 import { loadWords } from './data/words.js';
 import { setupKeyNav } from './ui/keyNav.js';
+import { SOUND_ON, SOUND_OFF } from './ui/icons.js';
 import { showTitle } from './screens/title.js';
 import { showNinjaSelect } from './screens/ninjaSelect.js';
 
@@ -31,7 +32,7 @@ const muteBtn = app.querySelector('.mute');
 const vol = app.querySelector('.vol');
 function drawSound() {
   const off = isMuted() || getVolume() === 0;
-  muteBtn.textContent = off ? '🔇' : '🔊';
+  muteBtn.innerHTML = off ? SOUND_OFF : SOUND_ON;
   muteBtn.title = off ? '音なし（クリックで音あり）' : '音あり（クリックで音なし）';
   muteBtn.classList.toggle('off', off);
   vol.value = Math.round(getVolume() * 100);

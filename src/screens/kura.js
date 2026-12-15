@@ -8,11 +8,7 @@ import { spawnAt, spawnEffect } from '../ui/effects.js';
 import { esc, readTypingKey } from '../ui/typing.js';
 import { sfx } from '../audio/sfx.js';
 import { showTitle } from './title.js';
-
-const ICON = {
-  sound: { pop: '♪', taiko: '🥁', suzu: '🔔', shuriken: '✦', mokkin: '🎵', hyoushigi: '🪵' },
-  effect: { spark: '✨', shuriken: '✦', petal: '🌸', smoke: '💨', bolt: '⚡', star: '⭐' },
-};
+import { THUMB } from '../ui/icons.js';
 
 /** ごほうび1つの見本（小さい絵） */
 export function itemThumb(kind, id, ninjaId) {
@@ -20,7 +16,7 @@ export function itemThumb(kind, id, ninjaId) {
   if (kind === 'color') return ninjaSvg(ninjaId, { color: id, costume: eq.costume, cls: 'thumb-ninja' });
   if (kind === 'costume') return ninjaSvg(ninjaId, { color: eq.color, costume: id, cls: 'thumb-ninja' });
   if (kind === 'bg') return `<div class="thumb-bg">${bgSvg(id)}</div>`;
-  return `<div class="thumb-icon">${ICON[kind]?.[id] || '？'}</div>`;
+  return `<div class="thumb-icon">${THUMB[kind]?.[id] || '？'}</div>`;
 }
 
 export function showKura(el, go) {

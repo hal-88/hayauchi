@@ -60,7 +60,7 @@ export function showMakura(el, go, { start = false } = {}) {
             <li>術は使えないよ。打つ速さだけで勝負！</li>
             <li>結果は クラスのランキングに 登録されるよ</li>
             <li>巻物：打ち切ったら2本、自己ベストで さらに2本</li>
-            <li class="biwa-rule">${hasNinjutsu(SEI_NJ) ? '🌅 清少納言から【あけぼのの術】を授かった！' : `🌅 ${SEI_MS / 1000}秒を切ると、清少納言から ひみつの忍術を授かる…`}</li>
+            <li class="biwa-rule">${hasNinjutsu(SEI_NJ) ? '清少納言から【あけぼのの術】を授かった！' : `${SEI_MS / 1000}秒を切ると、清少納言から ひみつの忍術を授かる…`}</li>
           </ul>
           <div class="my-best"><span>自己ベスト</span><b>${b ? timeHtml(b) : '<small>まだなし</small>'}</b></div>
           <div class="buttons">
@@ -229,7 +229,7 @@ function playMakura(el, go) {
             ${scrollGainHtml(scrolls)}
             ${
               gotSei
-                ? `<div class="biwa-gift">${ninjutsuSealHtml(sei)}<div><b>🌅 清少納言から【${esc(sei.name)}】を授かった！</b><small>${esc(sei.desc)}</small></div><button class="btn small" type="button" data-act="set-sei">セットする</button></div>`
+                ? `<div class="biwa-gift">${ninjutsuSealHtml(sei)}<div><b>清少納言から【${esc(sei.name)}】を授かった！</b><small>${esc(sei.desc)}</small></div><button class="btn small" type="button" data-act="set-sei">セットする</button></div>`
                 : ''
             }
             <div class="stats">

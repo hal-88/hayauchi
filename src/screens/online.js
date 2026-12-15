@@ -10,6 +10,7 @@ import { showOnlineBattle } from './onlineBattle.js';
 import { showInazumaRoom } from './inazumaRoom.js';
 import { showInazuma } from './inazuma.js';
 import { showMidareRoom } from './midareRoom.js';
+import { ROOM_CREATE, ROOM_JOIN } from '../ui/icons.js';
 import { showMidare } from './midare.js';
 
 const TESTMODE_HTML = () =>
@@ -22,17 +23,17 @@ export function showOnlineMenu(el, go, { mode = null } = {}) {
   const back = () => go(iz ? showInazuma : md ? showMidare : showTitle);
   el.innerHTML = `
     <section class="online-menu panel-page">
-      <h2>${iz ? '⚡ イナズマ決戦：みんなで決闘' : md ? '🥷 かくれ忍者をうて！：みんなで取り合い' : 'みんなでたいせん'}</h2>
+      <h2>${iz ? 'イナズマ決戦：みんなで決闘' : md ? 'かくれ忍者をうて！：みんなで取り合い' : 'みんなでたいせん'}</h2>
       <p class="sub">${iz ? '2〜4人で、出た文字を いちばん早く押した人に1点！' : md ? '2〜4人で、同じ敵を取り合い！ 30秒で いちばん多く たおした人の勝ち' : '2〜4人で、同じことばを早く打ち切った人に1点！'}</p>
       <div class="choice">
         <button class="choice-btn" type="button" data-act="create">
-          <span class="big-icon">🏯</span>
+          <span class="big-icon">${ROOM_CREATE}</span>
           <b>部屋をつくる</b>
           <small>4けたの部屋コードが出るよ。みんなに教えてね</small>
           <kbd>1</kbd>
         </button>
         <button class="choice-btn" type="button" data-act="join">
-          <span class="big-icon">🚪</span>
+          <span class="big-icon">${ROOM_JOIN}</span>
           <b>部屋に入る</b>
           <small>友だちの部屋コードを入れてね</small>
           <kbd>2</kbd>
@@ -220,9 +221,9 @@ export function showLobby(el, go, { code, mode: entry = null }) {
     const cur = iz ? 'inazuma' : md ? 'midare' : hard ? 'hard' : 'normal';
     const MODES = [
       ['normal', 'ふつう', 'まちがえても、そのまま打ちつづけられる'],
-      ['hard', '⚔ 真剣勝負', '1回まちがえたら、その問題はもう打てない！'],
-      ['inazuma', '⚡ イナズマ決戦', '文字が1つ出たら 最速で押す。出る前に押すと その回は休み'],
-      ['midare', '🥷 かくれ忍者をうて！', '森に かくれた忍者を 取り合い！ 先に打ち切った人が たおせる（30秒）'],
+      ['hard', '真剣勝負', '1回まちがえたら、その問題はもう打てない！'],
+      ['inazuma', 'イナズマ決戦', '文字が1つ出たら 最速で押す。出る前に押すと その回は休み'],
+      ['midare', 'かくれ忍者をうて！', '森に かくれた忍者を 取り合い！ 先に打ち切った人が たおせる（30秒）'],
     ];
     const [, curLabel, curDesc] = MODES.find(([id]) => id === cur);
     const modeDesc = `<small class="mode-desc">${curDesc}</small>`;

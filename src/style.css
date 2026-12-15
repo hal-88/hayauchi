@@ -193,11 +193,21 @@ svg.flip {
   padding: 2px 10px 2px 4px;
 }
 .mute {
-  font-size: 18px;
+  display: grid;
+  place-items: center;
   border: 0;
   background: none;
   cursor: pointer;
   padding: 2px 4px;
+  color: var(--ai);
+}
+.mute.off {
+  color: var(--ink-soft);
+}
+.mute svg {
+  width: 22px;
+  height: 22px;
+  display: block;
 }
 .vol {
   width: 90px;
@@ -474,9 +484,27 @@ svg.flip {
 }
 .name-note {
   margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 6px;
   font-size: 13px;
   font-weight: 800;
   color: var(--shu-dark);
+}
+/* 注意のしるし（絵文字のかわり）：朱の丸に「!」 */
+.name-note::before {
+  content: '!';
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 17px;
+  height: 17px;
+  border-radius: 50%;
+  background: var(--shu);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 900;
+  line-height: 1;
 }
 .err {
   margin: 0;
@@ -646,11 +674,14 @@ svg.flip {
   height: 100%;
 }
 .thumb-icon {
-  font-size: 38px;
-  line-height: 1;
+  line-height: 0;
   height: clamp(50px, 9vh, 70px);
   display: grid;
   place-items: center;
+}
+.thumb-icon svg {
+  height: clamp(36px, 7vh, 52px);
+  width: auto;
 }
 
 /* ---- プレイ ---- */
@@ -1954,8 +1985,11 @@ svg.flip {
   box-shadow: 0 2px 0 var(--line);
 }
 .choice-btn .big-icon {
-  font-size: clamp(36px, 7vh, 54px);
-  line-height: 1;
+  line-height: 0;
+}
+.choice-btn .big-icon svg {
+  width: clamp(48px, 9.5vh, 68px);
+  height: auto;
 }
 .choice-btn b {
   font-size: 24px;
@@ -3223,9 +3257,6 @@ svg.flip {
   background: #fff;
   border-left: 2.5px solid var(--shu);
   border-top: 2.5px solid var(--shu);
-}
-.sb-icon {
-  font-size: 1.3em;
 }
 @keyframes stamp-pop {
   0% { opacity: 0; transform: translate(-50%, 10px) scale(0.5); }

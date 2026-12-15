@@ -2,12 +2,12 @@
 import { esc } from './typing.js';
 
 export const STAMPS = [
-  { key: 'F', icon: '👋', text: 'よろしく！' },
-  { key: 'G', icon: '🔥', text: '負けないぞ！' },
-  { key: 'H', icon: '⚡', text: 'いくぞ！' },
-  { key: 'J', icon: '👏', text: 'すごい！' },
-  { key: 'K', icon: '💪', text: 'ドンマイ！' },
-  { key: 'L', icon: '🙏', text: 'ありがとう！' },
+  { key: 'F', text: 'よろしく！' },
+  { key: 'G', text: '負けないぞ！' },
+  { key: 'H', text: 'いくぞ！' },
+  { key: 'J', text: 'すごい！' },
+  { key: 'K', text: 'ドンマイ！' },
+  { key: 'L', text: 'ありがとう！' },
 ];
 export const STAMP_COOLDOWN_MS = 1200; // 続けて送れるまでの間（連打で画面がうまらないように）
 const SHOW_MS = 2200;
@@ -20,7 +20,7 @@ export function stampIndexOf(e) {
 
 /** カウントダウン中に巻物の下に出す、キーの案内 */
 export function stampBarHtml() {
-  return `<div class="stamp-bar">${STAMPS.map((s) => `<span><kbd>${s.key}</kbd>${s.icon}${esc(s.text)}</span>`).join('')}</div>`;
+  return `<div class="stamp-bar">${STAMPS.map((s) => `<span><kbd>${s.key}</kbd>${esc(s.text)}</span>`).join('')}</div>`;
 }
 
 const shown = new Map(); // だれ → いま出ているふきだし
@@ -32,7 +32,7 @@ export function showStamp(anchor, idx, who = 'me') {
   const r = anchor.getBoundingClientRect();
   const b = document.createElement('div');
   b.className = 'stamp-bubble';
-  b.innerHTML = `<span class="sb-icon">${s.icon}</span>${esc(s.text)}`;
+  b.innerHTML = `${esc(s.text)}`;
   b.style.left = `${Math.min(Math.max(r.left + r.width / 2, 90), window.innerWidth - 90)}px`;
   b.style.top = `${r.bottom}px`;
   shown.get(who)?.remove();

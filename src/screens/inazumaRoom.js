@@ -311,7 +311,7 @@ export function showInazumaRoom(el, go, { code }) {
     el.innerHTML = `
       <section class="sixty inazuma panel-page result iz-duel-result">
         <div class="sixty-left panel">
-          <h2 class="${win ? 'win' : 'lose'}">${iGone ? '負け' : win ? '⚡ 1位！' : `${myRank}位`}</h2>
+          <h2 class="${win ? 'win' : 'lose'}">${iGone ? '負け' : win ? '1位！' : `${myRank}位`}</h2>
           ${
             iGone
               ? '<p class="best-line">通信がきれたので、負けになったよ</p>'
