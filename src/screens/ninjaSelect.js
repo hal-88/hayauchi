@@ -1,5 +1,5 @@
 // 忍者えらび＋ニックネーム（本名は入れない）
-import { NINJAS } from '../data/ninjas.js';
+import { NINJAS, unlockText } from '../data/ninjas.js';
 import { getProfile, getEquip, hasNinja, setProfile } from '../progress/save.js';
 import { ninjaSvg } from '../ui/ninjaSvg.js';
 import { esc } from '../ui/typing.js';
@@ -8,7 +8,7 @@ import { showTitle } from './title.js';
 import { showNinjutsuSelect } from './ninjutsuSelect.js';
 
 const NAME_MAX = 8;
-const COLS = 3; // 忍者のならび（3人×3列。2026-11-27 ゆぐ）
+const COLS = 5; // 忍者のならび（13人になったので 5人×3段。2026-12-25。9人のときは3×3）
 
 export function showNinjaSelect(el, go, { first = false } = {}) {
   const p = getProfile();
@@ -25,7 +25,7 @@ export function showNinjaSelect(el, go, { first = false } = {}) {
             <button type="button" class="ninja-card ${hasNinja(n.id) ? '' : 'locked'}" data-id="${n.id}" style="--nc:${n.color}">
               ${ninjaSvg(n.id, { cls: `card-ninja ${hasNinja(n.id) ? '' : 'silhouette'}` })}
               <span class="nc-name">${hasNinja(n.id) ? esc(n.name) : '？？？'}</span>
-              ${hasNinja(n.id) ? '' : `<span class="nc-lock">CPU Lv${n.unlockLevel}に勝つと仲間に</span>`}
+              ${hasNinja(n.id) ? '' : `<span class="nc-lock">${esc(unlockText(n))}と仲間に</span>`}
             </button>`
           ).join('')}
         </div>
@@ -67,7 +67,7 @@ export function showNinjaSelect(el, go, { first = false } = {}) {
     });
     el.querySelector('.detail-name').textContent = owned ? n.name : '？？？の忍';
     el.querySelector('.jutsu-name').textContent = owned ? `【${n.jutsuInfo.name}】` : '【？？？の術】';
-    el.querySelector('.jutsu-desc').textContent = owned ? n.jutsuInfo.desc : `CPU Lv${n.unlockLevel} にはじめて勝つと仲間になるよ`;
+    el.querySelector('.jutsu-desc').textContent = owned ? n.jutsuInfo.desc : `${unlockText(n)}と仲間になるよ`;
     okBtn.disabled = !owned;
     err.hidden = true;
   }
@@ -100,7 +100,7 @@ export function showNinjaSelect(el, go, { first = false } = {}) {
 
   const onKey = (e) => {
     if (e.isComposing || e.keyCode === 229) return; // 日本語入力の変換中の Enter は決定にしない
-    // 十字キーで忍者をえらぶ（3人ずつ3列）
+    // 十字キーで忍者をえらぶ（5人ずつ3段）
     const moves = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -COLS, ArrowDown: COLS };
     if (moves[e.key] !== undefined) {
       e.preventDefault();

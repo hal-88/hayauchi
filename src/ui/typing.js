@@ -54,15 +54,19 @@ export function renderWord(stage, word) {
 
 /** 打った所の色分けを更新 */
 export function drawProgress(stage, word, matcher) {
-  const k = matcher.kanaDone;
+  const len = word.kana.length;
+  const k = matcher.done ? len : matcher.kanaDone;
+  const t = matcher.done ? len : len - matcher.kanaTail; // ここから後ろは、式神が打ち終わったところ
   // word.cut＝短縮の術で打たなくてよくなった後ろの部分（うすく表示）
   stage.querySelector('.word-kana').innerHTML =
-    `<span class="done">${esc(word.kana.slice(0, k))}</span>${esc(word.kana.slice(k))}` +
+    `<span class="done">${esc(word.kana.slice(0, k))}</span>${esc(word.kana.slice(k, t))}` +
+    (t < len ? `<span class="tail">${esc(word.kana.slice(t))}</span>` : '') +
     (word.cut ? `<span class="cut">${esc(word.cut)}</span>` : '');
   const rest = matcher.rest;
   stage.querySelector('.romaji').innerHTML =
     `<span class="typed">${esc(matcher.typed)}</span>` +
-    (rest ? `<span class="next">${esc(rest[0])}</span><span class="rest">${esc(rest.slice(1))}</span>` : '');
+    (rest ? `<span class="next">${esc(rest[0])}</span><span class="rest">${esc(rest.slice(1))}</span>` : '') +
+    (matcher.tail ? `<span class="tail">${esc(matcher.tailText)}</span>` : ''); // 式神がうしろから打った分
 }
 
 /** 取った・クリアのはんこ */

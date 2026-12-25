@@ -13,6 +13,7 @@ import { scrollGainHtml } from '../ui/scrollUi.js';
 import { loadMakura, submitMakura } from '../online/ranking.js';
 import { spawnAt } from '../ui/effects.js';
 import { shareButtonHtml, setupShare, closeSharePanel } from '../ui/share.js';
+import { celebrateNinjas } from '../ui/ninjaJoin.js';
 import { rankHtml, RANK_PANEL } from './sixty.js';
 import { showTitle } from './title.js';
 import { esc, readTypingKey, IME_WARN_HTML, SCROLL_HTML, closeScroll, openScroll, shake, setupShake, timerBag } from '../ui/typing.js';
@@ -258,6 +259,7 @@ function playMakura(el, go) {
       e.currentTarget.disabled = true;
     });
     const p = getProfile();
+    celebrateNinjas(el); // あたらしい忍者が仲間になったら お祝い
     shareFn = setupShare(
       el,
       {

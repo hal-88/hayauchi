@@ -1,6 +1,7 @@
 // 忍者の術の見た目（CPU戦・みんなで対戦で共通）
 import { getNinja, NINJAS } from '../data/ninjas.js';
 import { NINJUTSU } from '../data/ninjutsu.js';
+import { SHIKIGAMI_PATH } from './ninjaSvg.js';
 
 // 術の名前 → 効果（案内に出す）
 const DESC = new Map([
@@ -105,6 +106,36 @@ export function kakurenboFor(card, ms, full) {
 }
 /** 煙玉：下半分がけむりで見えない */
 export const smokeFor = (card, ms) => timedClass(card, 'smoked', ms);
+/** 化かし：ローマ字が木の葉に化ける（ふりがなは見える） */
+export const bakashiFor = (card, ms) => timedClass(card, 'bakashi', ms);
+/** 大波：波が横切って、打った文字が流される。打てるようになる時刻（performance.now）を返す */
+export function waveFor(card, ms) {
+  card.querySelector('.wave')?.remove();
+  const el = document.createElement('div');
+  el.className = 'wave';
+  el.innerHTML = `<svg viewBox="0 0 300 100" preserveAspectRatio="none" aria-hidden="true">
+    <path d="M0 100 V52 C20 20 44 14 60 34 C74 12 104 8 122 32 C138 10 168 8 184 32 C200 12 228 10 244 34 C262 16 286 24 300 52 V100z" fill="#9adcf5"/>
+    <path d="M0 100 V64 C22 36 46 32 62 50 C78 30 104 28 122 50 C140 30 168 28 184 50 C202 32 228 30 246 52 C264 36 286 42 300 64 V100z" fill="#3f8fd0"/>
+    <path d="M0 100 V78 C24 58 48 56 64 68 C82 54 106 52 124 68 C142 54 168 52 186 68 C204 56 230 54 248 70 C266 58 286 62 300 78 V100z" fill="#1f56a8"/>
+  </svg><b>流された！ 最初から</b>`;
+  card.appendChild(el);
+  setTimeout(() => el.remove(), 900);
+  return performance.now() + ms;
+}
+/** 式神：ことばの横に紙の式神が出る */
+export function showShikigami(card) {
+  hideShikigami(card);
+  card.insertAdjacentHTML('beforeend', `<div class="shikigami" aria-hidden="true"><svg viewBox="-14 -20 28 36">${SHIKIGAMI_PATH}</svg></div>`);
+}
+/** 式神が1文字打った（ぴょんとはねる） */
+export function hopShikigami(card) {
+  const el = card.querySelector('.shikigami');
+  if (!el) return;
+  el.classList.remove('hop');
+  void el.offsetWidth;
+  el.classList.add('hop');
+}
+export const hideShikigami = (card) => card.querySelector('.shikigami')?.remove();
 /** 揺らし：文字がゆれる */
 export const wobbleFor = (card, ms) => timedClass(card, 'wobble', ms);
 /** 逆さ：問題が上下さかさま */

@@ -15,6 +15,7 @@ import { spawnEffect } from '../ui/effects.js';
 import { SHURIKEN_SVG } from '../ui/shuriken.js';
 import { forestBg, treeLeaf, treeTrunk, bush, PUFF_SVG } from '../ui/forest.js';
 import { shareButtonHtml, setupShare, closeSharePanel } from '../ui/share.js';
+import { celebrateNinjas } from '../ui/ninjaJoin.js';
 import { showTitle } from './title.js';
 import { showOnlineMenu } from './online.js';
 import { esc, readTypingKey, IME_WARN_HTML, timerBag } from '../ui/typing.js';
@@ -68,6 +69,10 @@ const PERS = {
   kage: 'quick', // 影：すぐ消える
   tetsu: 'heavy', // 鉄：どっしり。長くいる
   kiri: 'sneak', // 霧：かくれたり出たり
+  sakura: 'jump', // 桜：花びらみたいに とびはねる
+  kitsune: 'warp', // きつね：ドロン！と 化ける
+  mizu: 'slide', // 水：すーっと 流れる
+  kami: 'sneak', // 紙：ひらっと かくれる
 };
 // entry＝出方・exit＝にげ方（kind＝出た場所しだい：木・しげみなら かくれる、地面なら走る）／free＝出たあと 場所から はなれて動く
 const PERS_DEF = {
@@ -516,6 +521,7 @@ function playMidare(el, go) {
     })();
     el.querySelector('[data-act="again"]').addEventListener('click', () => go(showMidare, { start: true }));
     el.querySelector('[data-act="title"]').addEventListener('click', () => go(showTitle));
+    celebrateNinjas(el); // あたらしい忍者が仲間になったら お祝い
     shareFn = setupShare(
       el,
       {

@@ -14,6 +14,7 @@ import { loadInazuma, submitInazuma } from '../online/ranking.js';
 import { ninjaSvg } from '../ui/ninjaSvg.js';
 import { SHURIKEN_SVG } from '../ui/shuriken.js';
 import { shareButtonHtml, setupShare, closeSharePanel } from '../ui/share.js';
+import { celebrateNinjas } from '../ui/ninjaJoin.js';
 import { rankHtml, RANK_PANEL } from './sixty.js';
 import { showTitle } from './title.js';
 import { showOnlineMenu } from './online.js';
@@ -714,6 +715,7 @@ function playDuel(el, go, { level, foe }) {
         </div>
       </section>
     `;
+    celebrateNinjas(el); // あたらしい忍者が仲間になったら お祝い
     duelShareFn = setupShare(
       el,
       {

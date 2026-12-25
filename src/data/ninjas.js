@@ -1,4 +1,6 @@
-// 忍者9人。starter＝最初から使える、unlockLevel＝CPU戦でそのLvにはじめて勝つと仲間になる
+// 忍者13人。starter＝最初から使える、unlockLevel＝CPU戦でそのLvにはじめて勝つと仲間になる
+// unlock＝ほかの遊びで仲間になる（by＝条件の種類。判定は src/progress/save.js の MET、text＝画面に出す条件）
+// body＝着物の色（なければ color）
 // jutsu＝忍者の術のID（src/logic/jutsu.js で効果を決める）、jutsuInfo＝表示用の名前と説明
 export const NINJAS = [
   {
@@ -38,11 +40,50 @@ export const NINJAS = [
     id: 'ryu', name: '龍の忍', color: '#8c1f2a', accent: '#f2c14e', eye: 'sharp', symbol: 'dragon', unlockLevel: 6,
     jutsu: 'ryujin', jutsuInfo: { name: '龍神の術', desc: 'その問題を取ったら2点。相手に取られても、相手に点が入らない' },
   },
+  // 2026-12-25 ゆぐ「忍者を4体増やそう」。名前・術・条件は Claude の案
+  {
+    id: 'sakura', name: '桜の忍', color: '#d65c8a', accent: '#ffdbe7', eye: 'lash', symbol: 'sakura', deco: 'sakura',
+    unlock: { by: 'makura', text: '枕草子チャレンジを打ち切る' },
+    jutsu: 'mankai', jutsuInfo: { name: '満開の術', desc: 'ミスなしで取ったら3点。ミスして取ると相手にも1点、取られると相手に2点' },
+  },
+  {
+    id: 'kitsune', name: 'きつねの忍', color: '#d9701f', accent: '#fff0d4', eye: 'fox', symbol: 'fox', deco: 'fox',
+    unlock: { by: 'midare', n: 15, text: 'かくれ忍者をうて！で15人たおす' },
+    jutsu: 'bakashi', jutsuInfo: { name: '化かしの術', desc: 'その問題の最初の3秒、相手のローマ字が木の葉に化ける' },
+  },
+  {
+    id: 'mizu', name: '水の忍', color: '#1f56a8', accent: '#9adcf5', eye: 'cool', symbol: 'wave', deco: 'wave',
+    unlock: { by: 'inazuma', n: 3, text: 'イナズマ決戦でCPU Lv3に勝つ' },
+    jutsu: 'oonami', jutsuInfo: { name: '大波の術', desc: '相手は3文字打ったところで波に流されて、最初から打ち直し' },
+  },
+  {
+    id: 'kami', name: '紙の忍', color: '#b5382c', body: '#f3eddf', accent: '#c8402f', eye: 'dot', symbol: 'paper', deco: 'paper',
+    unlock: { by: 'online', n: 5, text: 'みんなでたいせんで5回遊ぶ' },
+    jutsu: 'shikigami', jutsuInfo: { name: '式神の術', desc: 'その問題の間、紙の式神がうしろの文字から打ってくれる' },
+  },
 ];
+
+/** 仲間になる条件の文（まだ仲間でない忍者のカードと説明に出す） */
+export function unlockText(n) {
+  return n.unlock ? n.unlock.text : `CPU Lv${n.unlockLevel}に勝つ`;
+}
 
 /** 取ったら2点になる術（倍撃・龍神）と、取られても相手に点が入らない術（鉄壁・龍神） */
 export const DOUBLE_JUTSU = new Set(['bageki', 'ryujin']);
 export const WALL_JUTSU = new Set(['teppeki', 'ryujin']);
+
+/**
+ * 忍者の術で決まる点。mine＝取った人に効いている術、others＝ほかの人に効いている術、miss＝取った人のその問題のミスの数
+ * 満開の術：ミスなしで取ったら3点／ミスして取ったら1点で、ほかの人にも1点（gift）／取られたら、取った人は2点
+ * pts＝取った人の点、gift＝ほかの人ぜんいんに入る点
+ */
+export function ninjaJutsuPoints(mine, others, miss) {
+  const mankai = mine.has('mankai');
+  let pts = [...DOUBLE_JUTSU].some((id) => mine.has(id)) ? 2 : 1;
+  if (others.has('mankai')) pts = 2; // 倍撃と重なっても2点のまま
+  if (mankai && miss === 0) pts = 3;
+  return { pts, gift: mankai && miss > 0 ? 1 : 0 };
+}
 
 export const STARTER_IDS = NINJAS.filter((n) => n.starter).map((n) => n.id);
 

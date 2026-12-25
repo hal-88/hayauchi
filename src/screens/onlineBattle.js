@@ -7,11 +7,11 @@
 // ・術どうしがぶつかったら先に押したほうが優先（clash.js）。効き目は巻物が開く直前（lock）に、全員の記録からまとめて決める
 import { RomajiMatcher } from '../logic/romaji.js';
 import { JUTSU_RULES, jutsuOf, jutsuName, canUseJutsu, shortenKana, leaderToSteal } from '../logic/jutsu.js';
-import { jutsuChipHtml, showJutsuBanner, blurFor, freezeFor, shockFor, akebonoFor, kakurenboFor, hideKana, jutsuHintHtml, drawJutsuHint, nudgeHint, flashCard, smokeFor, wobbleFor, flipFor, showFake, keyHelp, showYokoku, clearYokoku } from '../ui/jutsuUi.js';
+import { jutsuChipHtml, showJutsuBanner, blurFor, freezeFor, shockFor, akebonoFor, kakurenboFor, hideKana, jutsuHintHtml, drawJutsuHint, nudgeHint, flashCard, smokeFor, wobbleFor, flipFor, showFake, keyHelp, showYokoku, clearYokoku, bakashiFor, waveFor, showShikigami, hopShikigami, hideShikigami } from '../ui/jutsuUi.js';
 import { NJ_RULES, NJ_PASSIVE, PASSIVE_RULES, canUseNinjutsu, shoryakuKana, gozaruWord, joushaWord, extendWord, kakushidamaPoints, undameshiPick, kagenuiTargets, fakeWordFor, ninjaJutsuLimit, rengekiKana, kishikaiseiKana } from '../logic/ninjutsuRules.js';
 import { effectiveActs, resolveHits, passivesOn, lastOthersAct } from '../logic/clash.js';
 import { getNinjutsu } from '../data/ninjutsu.js';
-import { WALL_JUTSU } from '../data/ninjas.js';
+import { WALL_JUTSU, ninjaJutsuPoints } from '../data/ninjas.js';
 import { pickWords, WORDS } from '../data/words.js';
 import { ONLINE } from '../online/config.js';
 import {
@@ -22,6 +22,7 @@ import {
   activeMembers,
   effectiveHost,
   scoresOf,
+  isMankaiMiss,
   pathOf,
   endPresence,
   createRejoinWatch,
@@ -34,6 +35,7 @@ import { spawnAt } from '../ui/effects.js';
 import { ninjaSvg } from '../ui/ninjaSvg.js';
 import { STAMP_COOLDOWN_MS, stampIndexOf, stampBarHtml, showStamp, clearStamps } from '../ui/stamps.js';
 import { shareButtonHtml, setupShare, closeSharePanel } from '../ui/share.js';
+import { celebrateNinjas } from '../ui/ninjaJoin.js';
 import { showTitle } from './title.js';
 import { showOnlineMenu } from './online.js';
 import { BATTLE_COUNTDOWN_MS as COUNTDOWN_MS } from './solo.js';
@@ -94,6 +96,7 @@ export function showOnlineBattle(el, go, { code }) {
   let roundEnded = false;
   let showAtCur = 0; // この問題が開くサーバー時刻
   let stopUntil = 0; // ミスのあと・こおらせの間は打てない（performance.now）
+  let waveLeft = false; // 大波の術を受けていて、まだ流されていない
   const roundTimers = timerBag();
 
   // 術（この問題で押されたもの。二重押しよけと「1問1つまで」の判定用。効き目は lock() でまとめて決める）
@@ -277,6 +280,8 @@ export function showOnlineBattle(el, go, { code }) {
     secondShown = false;
     previewed = false;
     revealPerf = 0;
+    waveLeft = false;
+    hideShikigami(card);
     roundMiss = 0;
     outThisRound = false;
     card.classList.remove('out');
@@ -423,6 +428,8 @@ export function showOnlineBattle(el, go, { code }) {
       if (id === 'akebono' && left(NJ_RULES.akebonoMs) > 0) akebonoFor(card, left(NJ_RULES.akebonoMs), NJ_RULES.akebonoMs);
       if (id === 'kakurenbo' && left(NJ_RULES.kakurenboMs) > 0) kakurenboFor(card, left(NJ_RULES.kakurenboMs), NJ_RULES.kakurenboMs);
       if (id === 'kakuremi') hideKana(card, true);
+      if (id === 'bakashi' && left(JUTSU_RULES.bakashiMs) > 0) bakashiFor(card, left(JUTSU_RULES.bakashiMs));
+      if (id === 'oonami') waveLeft = true; // 3文字打ったところで流される（washAway）
       if (id === 'kemuridama' && left(NJ_RULES.smokeMs) > 0) smokeFor(card, left(NJ_RULES.smokeMs));
       if (id === 'yurashi' && left(NJ_RULES.wobbleMs) > 0) wobbleFor(card, left(NJ_RULES.wobbleMs));
       if (id === 'sakasa' && left(NJ_RULES.flipMs) > 0) flipFor(card, left(NJ_RULES.flipMs));
@@ -451,6 +458,48 @@ export function showOnlineBattle(el, go, { code }) {
     }
     applyHits();
     drawHint();
+    if (myEffIds().has('shikigami')) {
+      showShikigami(card);
+      const r = localRound;
+      const tick = () => {
+        if (phase !== 'typing' || localRound !== r || outThisRound) return;
+        shikigamiType();
+        roundTimers.later(tick, JUTSU_RULES.shikigamiMs);
+      };
+      roundTimers.later(tick, JUTSU_RULES.shikigamiFirstMs);
+    }
+  }
+
+  /** 1文字正しく打てたあと（自分でも式神でも） */
+  function afterHit(byMe) {
+    drawProgress(stage, myWord, matcher);
+    if (byMe) spawnAt(eq.effect, stage.querySelector('.romaji .typed'));
+    if (matcher.done) phase === 'nidan' ? finishNidan() : finish();
+    else if (phase === 'typing') {
+      washAway();
+      sendProgress();
+    }
+  }
+
+  /** 大波の術：3文字打ったところで流されて、最初から打ち直し（1問に1回） */
+  function washAway() {
+    if (!waveLeft || matcher.typed.length < JUTSU_RULES.oonamiKeys) return;
+    waveLeft = false;
+    const tail = matcher.tail; // 式神がうしろから打った分は流されない
+    matcher = new RomajiMatcher(myWord.kana);
+    matcher.tail = tail;
+    drawProgress(stage, myWord, matcher);
+    stopUntil = Math.max(stopUntil, waveFor(card, JUTSU_RULES.oonamiStopMs));
+    sfx.whoosh();
+  }
+
+  /** 式神の術：紙の式神が うしろから1文字打つ */
+  function shikigamiType() {
+    if (performance.now() < stopUntil) return;
+    if (!matcher.typeTail()) return;
+    sfx.type();
+    hopShikigami(card);
+    afterHit(false);
   }
 
   /** 先読み・忍耐の術：自分だけ先に巻物が開く（打てるのはみんなと同じ時刻） */
@@ -570,7 +619,8 @@ export function showOnlineBattle(el, go, { code }) {
   function sendProgress(force = false) {
     if (myEffIds().has('konoha') && !force) return; // 木の葉隠れの術：どこまで打ったか見せない
     const now = performance.now();
-    const ratio = matcher.done ? 1 : matcher.typed.length / Math.max(1, matcher.typed.length + matcher.rest.length);
+    const typed = matcher.typed.length + matcher.tail; // 式神がうしろから打った分も数える
+    const ratio = matcher.done ? 1 : typed / Math.max(1, typed + matcher.rest.length);
     const write = () => {
       lastProg = performance.now();
       progTimer = 0;
@@ -593,7 +643,8 @@ export function showOnlineBattle(el, go, { code }) {
     // 鉄壁の術：ほかの人がこの問題で使っていたら、取っても点が入らない（逆転・達人もなし）
     const walledBy = effNow().eff.find((a) => a.uid !== myUid && WALL_JUTSU.has(a.id))?.uid || null; // 鉄壁・龍神の術
     const steal = !walledBy && ids.has('gyakuten') ? leaderToSteal(scoresOf(room), myUid, order()) : null;
-    let pts = ids.has('bageki') || ids.has('ryujin') ? 2 : 1; // 倍撃・龍神の術
+    const othersIds = new Set(effNow().eff.filter((a) => a.uid !== myUid).map((a) => a.id));
+    let { pts, gift } = ninjaJutsuPoints(ids, othersIds, roundMiss); // 倍撃・龍神・満開の術
     if (ids.has('kakushidama')) pts = kakushidamaPoints(); // 隠し玉の術：0〜3点
     if (walledBy) pts = 0;
     // 手裏剣の術：2位（いちばん進んでいた人）の次の問題を1文字ふやす
@@ -610,7 +661,7 @@ export function showOnlineBattle(el, go, { code }) {
       at: db.now(),
       pts,
       kd: (!walledBy && ids.has('kakushidama')) || null,
-      wall: walledBy, // 鉄壁の術を使っていた人
+      wall: walledBy || (gift ? myUid : null), // 鉄壁の術を使っていた人（自分なら、満開でミスしたしるし＝isMankaiMiss）
       steal, // 逆転の術：この人から1点うばう
       shurikenTo,
       bonus,
@@ -630,13 +681,24 @@ export function showOnlineBattle(el, go, { code }) {
     const wasTyping = revealPerf > 0; // 自分の画面で巻物が開いていた
     card.classList.remove('peek');
     hideKana(card, false);
+    hideShikigami(card);
     phase = 'roundEnd';
     stage.querySelector('.judging')?.remove();
     log.push({ text: word.text, uid: w.uid || null, ms: w.ms });
     const sec = w.ms != null ? `${(w.ms / 1000).toFixed(2)}秒` : '';
     const pts = w.pts ?? 1;
-    const wallId = w.wall ? effNow().eff.find((a) => a.uid === w.wall && WALL_JUTSU.has(a.id))?.id : null;
-    const extra = `${w.wall ? `（${nameOf(w.wall)}の${wallId === 'ryujin' ? '龍神' : '鉄壁'}で0点）` : w.kd ? ` 隠し玉で${pts}点` : pts > 1 ? ` +${pts}点` : ''}${w.bonus ? ' 達人+1' : ''}${
+    const bloomMiss = isMankaiMiss(w); // 満開の術でミスして取った（ほかの人にも1点）
+    const walled = w.wall && !bloomMiss;
+    const blooms = effNow().eff.filter((a) => a.id === 'mankai').map((a) => a.uid);
+    const bloomNote = bloomMiss
+      ? `（ミスで${w.uid !== myUid ? 'あなた' : order().length > 2 ? 'みんな' : '相手'}にも1点）`
+      : blooms.includes(w.uid) && pts === 3
+        ? ' 満開で3点'
+        : blooms.some((u) => u !== w.uid) && pts === 2
+          ? ' 満開が散って2点'
+          : '';
+    const wallId = walled ? effNow().eff.find((a) => a.uid === w.wall && WALL_JUTSU.has(a.id))?.id : null;
+    const extra = `${walled ? `（${nameOf(w.wall)}の${wallId === 'ryujin' ? '龍神' : '鉄壁'}で0点）` : w.kd ? ` 隠し玉で${pts}点` : bloomNote ? bloomNote : pts > 1 ? ` +${pts}点` : ''}${w.bonus ? ' 達人+1' : ''}${
       w.steal ? `（${nameOf(w.steal)}から1点うばった）` : ''
     }${w.shurikenTo ? `（${nameOf(w.shurikenTo)}に手裏剣）` : ''}`;
     if (w.uid === myUid) {
@@ -654,7 +716,7 @@ export function showOnlineBattle(el, go, { code }) {
     if (w.uid === myUid) {
       winStreak++;
       lossStreak = 0;
-      if (passiveOn() && myPassive === 'tatsujin' && roundMiss === 0 && !w.wall) noMissWins++;
+      if (passiveOn() && myPassive === 'tatsujin' && roundMiss === 0 && !walled) noMissWins++;
       if (passiveOn() && myPassive === 'rengeki' && winStreak % PASSIVE_RULES.rengekiWins === 0) rengekiNext = true;
     } else if (w.uid) {
       lossStreak++;
@@ -815,6 +877,7 @@ export function showOnlineBattle(el, go, { code }) {
     el.querySelector('[data-act="online"]').addEventListener('click', () => go(showOnlineMenu));
     el.querySelector('[data-act="title"]').addEventListener('click', () => go(showTitle));
     const myM = snapshot.members?.[myUid] || getProfile();
+    celebrateNinjas(el); // あたらしい忍者が仲間になったら お祝い
     shareFn = setupShare(
       el,
       {
@@ -1037,10 +1100,7 @@ export function showOnlineBattle(el, go, { code }) {
     if (matcher.input(k.char)) {
       myKeys++;
       sfx.type();
-      drawProgress(stage, myWord, matcher);
-      spawnAt(eq.effect, stage.querySelector('.romaji .typed'));
-      if (matcher.done) phase === 'nidan' ? finishNidan() : finish();
-      else if (phase === 'typing') sendProgress();
+      afterHit(true);
     } else if (k.char === 'x' || k.char === 'X') {
       // 術の X を巻物が開いてから押した（ここでは x を打てない）→ ミスにしないで、術の案内で知らせる
       nudgeHint(hintEl, 'カウントダウン中に');
@@ -1066,6 +1126,7 @@ export function showOnlineBattle(el, go, { code }) {
   /** 真剣勝負：まちがえたので、この問題はここまで */
   function knockOut() {
     outThisRound = true;
+    hideShikigami(card);
     card.classList.add('out');
     stage.insertAdjacentHTML('beforeend', '<div class="out-msg"><b>ミス！</b><span>この問題はここまで</span></div>');
     db.set(pathOf(code, `rounds/${roundKey(localRound)}/out/${myUid}`), true);

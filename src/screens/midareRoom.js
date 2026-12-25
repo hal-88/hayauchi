@@ -15,6 +15,7 @@ import { roomSequences } from '../data/words2.js';
 import { NINJAS } from '../data/ninjas.js';
 import { recordMidareRoom, getProfile, getEquip } from '../progress/save.js';
 import { shareButtonHtml, setupShare, closeSharePanel } from '../ui/share.js';
+import { celebrateNinjas } from '../ui/ninjaJoin.js';
 import { ninjaSvg } from '../ui/ninjaSvg.js';
 import { scrollGainHtml } from '../ui/scrollUi.js';
 import { sfx } from '../audio/sfx.js';
@@ -380,6 +381,7 @@ export function showMidareRoom(el, go, { code }) {
     `;
     const myM = snapshot.members?.[myUid] || getProfile();
     const myEq = getEquip();
+    celebrateNinjas(el); // あたらしい忍者が仲間になったら お祝い
     shareFn = setupShare(
       el,
       {

@@ -9,14 +9,14 @@ import { JUTSU_RULES, jutsuOf, jutsuName, canUseJutsu, shortenKana } from '../lo
 import { NJ_RULES, PASSIVE_RULES, NJ_PASSIVE, canUseNinjutsu, shoryakuKana, gozaruWord, joushaWord, extendWord, kakushidamaPoints, undameshiPick, ninjaJutsuLimit, kishikaiseiKana, rengekiKana } from '../logic/ninjutsuRules.js';
 import { effectiveActs, resolveHits, lastOthersAct, JAMA } from '../logic/clash.js';
 import { getNinjutsu } from '../data/ninjutsu.js';
-import { getNinja, cpuNinjaFor, DOUBLE_JUTSU, WALL_JUTSU } from '../data/ninjas.js';
+import { getNinja, cpuNinjaFor, ninjaJutsuPoints, WALL_JUTSU } from '../data/ninjas.js';
 import { getItem, kindLabel } from '../data/rewards.js';
 import { getProfile, getEquip, recordCpuMatch, equip, setProfile, getMyNinjutsu } from '../progress/save.js';
 import { sfx } from '../audio/sfx.js';
 import { spawnAt } from '../ui/effects.js';
 import { ninjaSvg } from '../ui/ninjaSvg.js';
 import { scrollGainHtml } from '../ui/scrollUi.js';
-import { jutsuChipHtml, showJutsuBanner, blurFor, freezeFor, hideKana, jutsuHintHtml, drawJutsuHint, nudgeHint, flashCard, keyHelp, showYokoku, clearYokoku } from '../ui/jutsuUi.js';
+import { jutsuChipHtml, showJutsuBanner, blurFor, freezeFor, hideKana, jutsuHintHtml, drawJutsuHint, nudgeHint, flashCard, keyHelp, showYokoku, clearYokoku, showShikigami, hopShikigami, hideShikigami } from '../ui/jutsuUi.js';
 import { STAMP_COOLDOWN_MS, stampIndexOf, stampBarHtml, showStamp, clearStamps } from '../ui/stamps.js';
 import { shareButtonHtml, setupShare, closeSharePanel } from '../ui/share.js';
 import { showTitle } from './title.js';
@@ -43,7 +43,7 @@ const ROUND_END_MS = 1500; // 1問おわってから次のカウントダウン�
 const MATCH_END_MS = 1800;
 
 // CPUが相手の術を受けたときにおそくなる時間（画面を見ていないCPU用の置きかえ）
-const CPU_HIT_DELAY = { mekuramashi: 600, koorase: JUTSU_RULES.freezeMs, kakuremi: 400 };
+const CPU_HIT_DELAY = { mekuramashi: 600, koorase: JUTSU_RULES.freezeMs, kakuremi: 400, bakashi: 500, oonami: 500 };
 const CPU_NJ_DELAY = { kemuridama: 500, yurashi: 400, bunshin: 500, sakasa: 600, makibishi: 250, inazuma: 700, akebono: 600, kakurenbo: 600 };
 
 export function showCpuBattle(el, go, { level, target, foe }) {
@@ -297,7 +297,7 @@ export function showCpuBattle(el, go, { level, target, foe }) {
     roundNj = myNj.id;
     let after = '';
     if (myNj.id === 'undameshi') {
-      // 運試し：9人の忍者の術のどれかが出る（忍者の術の「使った」にはならない）
+      // 運試し：忍者の術のどれかが出る（忍者の術の「使った」にはならない）
       const pick = undameshiPick(score.me, score.cpu);
       roundJ.me = pick;
       addAct('me', pick);
@@ -457,9 +457,28 @@ export function showCpuBattle(el, go, { level, target, foe }) {
     loop();
     // 画面が裏にあって描画が止まっても、CPUはちゃんと打ち終わる
     const thisRound = round;
+    if (roundJ.me === 'shikigami') {
+      showShikigami(card);
+      const tick = () => {
+        if (phase !== 'typing' || round !== thisRound) return;
+        shikigamiType();
+        timers.later(tick, JUTSU_RULES.shikigamiMs);
+      };
+      timers.later(tick, JUTSU_RULES.shikigamiFirstMs);
+    }
     timers.later(() => {
       if (phase === 'typing' && round === thisRound) endRound('cpu', plan.finishMs);
     }, plan.finishMs + 20);
+  }
+
+  /** 式神の術：紙の式神が うしろから1文字打つ */
+  function shikigamiType() {
+    if (cpuAlreadyDone() || performance.now() < stopUntil) return;
+    if (!matcher.typeTail()) return;
+    sfx.type();
+    hopShikigami(card);
+    drawProgress(stage, myWord, matcher);
+    if (matcher.done) endRound('me', performance.now() - t0);
   }
 
   // CPUがもう打ち終わっている時刻なら、先にCPUの勝ちにする
@@ -490,8 +509,11 @@ export function showCpuBattle(el, go, { level, target, foe }) {
     phase = 'roundEnd';
     cancelAnimationFrame(raf);
     const other = winner === 'me' ? 'cpu' : 'me';
-    let pts = DOUBLE_JUTSU.has(roundJ[winner]) ? 2 : 1; // 倍撃・龍神の術
+    let { pts, gift } = ninjaJutsuPoints(new Set([roundJ[winner]]), new Set([roundJ[other]]), winner === 'me' ? roundMiss : 0); // 倍撃・龍神・満開の術
     let note = '';
+    if (roundJ[winner] === 'mankai') note = gift ? ' ミスで相手にも1点' : ' 満開で3点';
+    else if (roundJ[other] === 'mankai') note = ' 満開が散って2点';
+    hideShikigami(card);
     if (winner === 'me' && roundNj === 'kakushidama') {
       pts = kakushidamaPoints(); // 隠し玉の術：0〜3点
       note = ` 隠し玉で${pts}点`;
@@ -500,9 +522,11 @@ export function showCpuBattle(el, go, { level, target, foe }) {
     const walled = WALL_JUTSU.has(roundJ[other]);
     if (walled) {
       pts = 0;
+      gift = 0;
       note = ` ${roundJ[other] === 'ryujin' ? '龍神' : '鉄壁'}で0点`;
     }
     score[winner] += pts;
+    score[other] += gift; // 満開の術でミスして取った：相手にも1点
     let stole = false;
     if (!walled && roundJ[winner] === 'gyakuten' && score[other] > 0) {
       score[other]--;
@@ -530,6 +554,7 @@ export function showCpuBattle(el, go, { level, target, foe }) {
     drawScore();
     hideKana(card, false);
     bump(winner);
+    if (gift) bump(other);
     const sec = `${(ms / 1000).toFixed(2)}秒`;
     const extra = `${note || (pts > 1 ? ` +${pts}点` : '')}${stole ? ' 1点うばった' : ''}`;
     if (winner === 'me') {
@@ -601,7 +626,8 @@ export function showCpuBattle(el, go, { level, target, foe }) {
   let shareFn = null;
   function showResult() {
     phase = 'result';
-    const win = score.me > score.cpu;
+    // 満開のミスで2人いっしょに先取点にとどいたら、その問題を取ったほうの勝ち
+    const win = score.me > score.cpu || (score.me === score.cpu && log.at(-1)?.winner === 'me');
     const { reward, scrolls } = recordCpuMatch(level, win);
     if (win) {
       sfx.finish();

@@ -5,11 +5,16 @@ export const JUTSU_RULES = {
   previewMs: 2000, // 先読み：2秒早く見える（打てるのはみんなと同じ時刻）
   blurMs: 1000, // 目くらまし：相手の画面が1秒ぼやける
   freezeMs: 1000, // こおらせ：最初の1秒打てない
+  bakashiMs: 3000, // 化かし：最初の3秒、相手のローマ字が木の葉に化ける
+  oonamiKeys: 3, // 大波：相手がこの数だけ打ったところで流される
+  oonamiStopMs: 400, // 大波：流されてから、この時間は打ったキーを無視する（ミスにしない）
+  shikigamiFirstMs: 500, // 式神：うしろの1文字目を打つまで
+  shikigamiMs: 700, // 式神：そのあと1キーずつ打つ間
   lastCallMs: 200, // 出る直前のこの時間は使えない（全員に届くまでのよゆう）
 };
 
 // 相手にかかる術
-export const ATTACK_JUTSU = new Set(['mekuramashi', 'koorase', 'kakuremi']);
+export const ATTACK_JUTSU = new Set(['mekuramashi', 'koorase', 'kakuremi', 'bakashi', 'oonami']);
 
 /** 忍者の術のID */
 export function jutsuOf(ninjaId) {

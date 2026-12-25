@@ -60,10 +60,13 @@ export function setupKeyNav(screenEl) {
         return;
       }
       if (mode !== 'auto') return;
-      const inHeader = ae?.matches?.(HEADER);
+      // 「仲間になった！」が出ている間は、その中のボタンだけ
+      const pop = screenEl.querySelector('.nj-join');
+      const root = pop || screenEl;
+      const inHeader = !pop && ae?.matches?.(HEADER);
       // 音量バーをえらんでいるときは ←→ で音量を変える（ふつうの動き）
       if (inHeader && ae.classList.contains('vol') && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) return;
-      const focusedBtn = ae && ((screenEl.contains(ae) && ae.matches(FOCUSABLE) && ae.tagName !== 'INPUT') || inHeader) ? ae : null;
+      const focusedBtn = ae && ((root.contains(ae) && ae.matches(FOCUSABLE) && ae.tagName !== 'INPUT') || inHeader) ? ae : null;
 
       // 選んでいるボタンで Enter・スペース → そのボタンを押す（画面の「Enter で〇〇」より優先）
       if ((e.key === 'Enter' || e.key === ' ') && focusedBtn && focusedBtn.tagName === 'BUTTON') {
@@ -71,7 +74,7 @@ export function setupKeyNav(screenEl) {
         return; // ボタンがふつうに押される
       }
       if (!e.key.startsWith('Arrow')) return;
-      const list = [...screenEl.querySelectorAll(FOCUSABLE), ...document.querySelectorAll(HEADER)].filter(
+      const list = [...root.querySelectorAll(FOCUSABLE), ...(pop ? [] : document.querySelectorAll(HEADER))].filter(
         (el) => visible(el) && !(el.tagName === 'INPUT' && el.type !== 'range')
       );
       if (!list.length) return;

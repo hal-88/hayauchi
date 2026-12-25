@@ -20,6 +20,7 @@ function fresh() {
     sixty: { best: null }, // 60秒チャレンジの自己ベスト { words, keys }
     makura: { best: null }, // 枕草子チャレンジの自己ベスト { ms, miss }（ms はミスの +0.5秒こみ）
     midare: { best: null }, // かくれ忍者をうて！の自己ベスト { count, miss }
+    online: { played: 0 }, // みんなでたいせんを最後まで遊んだ回数（2026-12-25 から数えている）
     inazuma: { best: null, wins: {} }, // イナズマ決戦：best＝5回の合計の自己ベスト { ms, miss }（ms は +0.5秒こみ）、wins＝CPU決闘で勝った数（Lvごと）
   };
 }
@@ -38,6 +39,7 @@ try {
       sixty: { ...f.sixty, ...raw.sixty },
       makura: { ...f.makura, ...raw.makura },
       midare: { ...f.midare, ...raw.midare },
+      online: { ...f.online, ...raw.online },
       inazuma: { ...f.inazuma, ...raw.inazuma },
       ninjas: [...new Set([...f.ninjas, ...(raw.ninjas || [])])],
       items: [...new Set([...f.items, ...(raw.items || [])])],
@@ -147,6 +149,7 @@ export function recordOnlineMatch(rank) {
     if (getMyNinjutsu() === 'manekineko') n += SCROLL_RULES.manekiWin;
   }
   addScrolls(n);
+  data.online.played++; // 紙の忍の条件（イナズマ決戦・かくれ忍者の部屋でも数える）
   persist();
   return n;
 }
@@ -155,11 +158,29 @@ export function recordOnlineMatch(rank) {
 export function recordInazumaRoom(rank) {
   const n = SCROLL_RULES.inazumaJoin + (rank === 1 ? SCROLL_RULES.inazumaRoomWin : 0);
   addScrolls(n);
+  data.online.played++;
   persist();
   return n;
 }
 
 export const hasNinja = (id) => data.ninjas.includes(id);
+
+// CPU戦いがいで仲間になる忍者の条件（ninjas.js の unlock）
+const MET = {
+  makura: () => !!data.makura.best,
+  midare: (n) => (data.midare.best?.count || 0) >= n,
+  inazuma: (lv) => inazumaWins(lv) > 0,
+  online: (n) => data.online.played >= n,
+};
+/** 条件をみたした忍者を仲間にして、新しく仲間になった忍者を返す */
+export function claimNinjas() {
+  const joined = NINJAS.filter((n) => n.unlock && !hasNinja(n.id) && MET[n.unlock.by](n.unlock.n));
+  if (joined.length) {
+    data.ninjas.push(...joined.map((n) => n.id));
+    persist();
+  }
+  return joined;
+}
 export const hasItem = (kind, id) => data.items.includes(itemKey(kind, id));
 
 export function equip(kind, id) {
@@ -220,6 +241,7 @@ export function recordSixty(words, keys) {
 export function recordMidareRoom(rank) {
   const n = SCROLL_RULES.midareJoin + (rank === 1 ? SCROLL_RULES.midareRoomWin : 0);
   addScrolls(n);
+  data.online.played++;
   persist();
   return n;
 }

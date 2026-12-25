@@ -207,6 +207,12 @@ export function effectiveHost(room) {
   return activeMembers(room)[0]?.[0] || null;
 }
 
+/**
+ * 満開の術で、ミスして取った（ほかの人にも1点入る）しるし：winner の wall に、取った本人を入れる。
+ * wall（鉄壁を使っていた人）が取った本人になることは ほかにないので、Firebase のルールを変えずに書ける
+ */
+export const isMankaiMiss = (w) => !!w?.uid && w.wall === w.uid;
+
 /** 点数（rounds の winner から数える） */
 export function scoresOf(room) {
   const s = {};
@@ -218,6 +224,7 @@ export function scoresOf(room) {
     if (!w?.uid) continue;
     s[w.uid] = (s[w.uid] || 0) + (w.pts ?? 1) + (w.bonus || 0); // 倍撃の術なら2点・隠し玉なら0〜3点・達人の術の +1
     if (w.steal && s[w.steal] > 0) s[w.steal]--; // 逆転の術：1点うばう
+    if (isMankaiMiss(w)) for (const uid of Object.keys(s)) if (uid !== w.uid) s[uid]++; // 満開の術でミス：ほかの人にも1点
   }
   return s;
 }

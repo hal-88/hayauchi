@@ -27,8 +27,50 @@ function symbol(kind, c) {
       return `<path d="M64.5 34.5 q-6-2.5-9 1.5 q-2.5 3.5 1 5.5 q3.5 2 5.5-.5 q2-2.5-1-3.5 q-2-.5-2.5 1.2 M56 41.5 q-2.5 3.5 1.5 5 q5 1.5 8-2.5" fill="none" stroke="${c}" stroke-width="1.9" stroke-linecap="round"/><path d="M64.5 34.5 l2-2.4 M64.8 35.2 l2.8-.6" stroke="${c}" stroke-width="1.5" stroke-linecap="round"/><circle cx="63.6" cy="35.8" r=".9" fill="${c}"/>`;
     case 'moon':
       return `<circle cx="60" cy="39" r="5.6" fill="${c}"/><circle cx="62.6" cy="37.4" r="4.6" fill="${PLATE}"/>`;
+    case 'sakura': // 花びら5まい
+      return `<g transform="translate(60 39.3)">${[0, 72, 144, 216, 288]
+        .map((a) => `<path transform="rotate(${a})" d="M0 -1 C-3.6 -2.6 -3 -6.6 -1.1 -6.9 L0 -5.7 L1.1 -6.9 C3 -6.6 3.6 -2.6 0 -1z" fill="${c}"/>`)
+        .join('')}<circle r="1.3" fill="#ffd34d"/></g>`;
+    case 'fox': // きつねの顔
+      return `<path d="M53.6 32.6 l4 3 h4.8 l4-3 q1.4 5.4-1 8.4 l-5.4 4.6 l-5.4-4.6 q-2.4-3-1-8.4z" fill="${c}"/><path d="M56 38.6 l2.6 1.2 M64 38.6 l-2.6 1.2" stroke="#fff" stroke-width="1.3" stroke-linecap="round"/><circle cx="60" cy="43.6" r=".9" fill="#fff"/>`;
+    case 'wave': // まきこむ波
+      return `<path d="M51.8 44.6 q1.6-10.4 8.4-10.4 q5.4.2 5.2 4.2 q-.6 3-3.6 2.2 q-2-.9-.8-2.6" fill="none" stroke="${c}" stroke-width="2.1" stroke-linecap="round"/><path d="M57 44.8 q2.6-2 5.2 0 q2.4 1.2 5-.6" fill="none" stroke="${c}" stroke-width="1.8" stroke-linecap="round"/>`;
+    case 'paper': // 紙の人形
+      return `<circle cx="60" cy="34.8" r="2.5" fill="${c}"/><path d="M53 38 h14 v3 h-4.4 l1.8 4.6 h-8.8 l1.8-4.6 h-4.4z" fill="${c}"/>`;
     default:
       return '';
+  }
+}
+
+/** 紙の式神（紙の忍のそばにいる・式神の術で出てくる）。中心 (0,0)、たて およそ 26 */
+export const SHIKIGAMI_PATH = `<path d="M-3.2 -6.4 a5 5 0 1 1 6.4 0 l-.4 2 h9.2 v6 h-6.6 l3 10.4 h-16.8 l3-10.4 h-6.6 v-6 h9.2z" fill="#fffdf6" stroke="#b9ad95" stroke-width="1" stroke-linejoin="round"/><circle cx="-1.8" cy="-10.6" r=".8" fill="#1d1d2b"/><circle cx="1.8" cy="-10.6" r=".8" fill="#1d1d2b"/><path d="M0 -1.6 v6.4 M-2.4 1 h4.8" stroke="#c8402f" stroke-width="1.5" stroke-linecap="round"/>`;
+
+// その忍者だけのかざり。back＝体のうしろ、front＝体の手前（衣装よりは下）
+function deco(kind, body, accent) {
+  switch (kind) {
+    case 'fox': // 耳としっぽ
+      return {
+        back: `<path d="M84 122 q26 4 27 -20 q.4 -11 -7 -17 q1 12 -8 17 q-10 6 -14 12z" fill="${body}"/><path d="M111 102 q.4 -11 -7 -17 q.6 7 -2.4 11.6 q5 1.6 9.4 5.4z" fill="${accent}"/>
+          <path d="M30 34 L27 4 L52 22z M90 34 L93 4 L68 22z" fill="${body}"/><path d="M33.5 27 L31.6 12 L44 21z M86.5 27 L88.4 12 L76 21z" fill="${accent}"/>`,
+        front: `<path d="M35 74 l8 1.4 M35.6 79 l7.4 -.6 M85 74 l-8 1.4 M84.4 79 l-7.4 -.6" stroke="${accent}" stroke-width="1.8" stroke-linecap="round"/>`,
+      };
+    case 'wave': // すその波もよう
+      return {
+        back: '',
+        front: `<path d="M31.4 122 q4.8 -5 9.5 0 t9.5 0 t9.6 0 t9.6 0 t9.5 0 t9.5 0 L90 128 Q60 137 30 128z" fill="${accent}"/><path d="M42 104 q3.6 -7 9 -4.6 q3.6 2.4 .6 5 q-2.6 1 -2.8 -1.2" fill="none" stroke="${accent}" stroke-width="2.2" stroke-linecap="round"/>`,
+      };
+    case 'sakura': { // 着物にちった花びら
+      const petal = (x, y, r, s = 1) =>
+        `<path transform="translate(${x} ${y}) rotate(${r}) scale(${s})" d="M0 5 C-5 1.6 -4 -4.4 -1.5 -4.8 L0 -3.2 L1.5 -4.8 C4 -4.4 5 1.6 0 5z" fill="${accent}"/>`;
+      return {
+        back: '',
+        front: petal(45, 102, -30) + petal(74, 105, 40, 0.9) + petal(52, 125, 70, 0.9) + petal(77, 124.5, -20) + petal(38, 122, 10, 0.75),
+      };
+    }
+    case 'paper': // そばにうかぶ小さい式神
+      return { back: '', front: `<g transform="translate(13 74) rotate(-10) scale(1.05)">${SHIKIGAMI_PATH}</g>` };
+    default:
+      return { back: '', front: '' };
   }
 }
 
@@ -48,6 +90,15 @@ function eyes(kind) {
       return `<path d="M42 58 q6 5 12 0 M66 58 q6 5 12 0" fill="none" stroke="${INK}" stroke-width="3" stroke-linecap="round"/>`;
     case 'calm':
       return `<path d="M42 61 q6-6 12 0 M66 61 q6-6 12 0" fill="none" stroke="${INK}" stroke-width="3" stroke-linecap="round"/>`;
+    case 'lash': // まつげ
+      return `<circle cx="48" cy="59.5" r="4.4" fill="${INK}"/><circle cx="72" cy="59.5" r="4.4" fill="${INK}"/>${hl(47)}${hl(71)}
+        <path d="M43.6 56.6 l-3.4 -2 M45.6 54.8 l-2 -2.6 M76.4 56.6 l3.4 -2 M74.4 54.8 l2 -2.6" stroke="${INK}" stroke-width="1.8" stroke-linecap="round"/><ellipse cx="42" cy="66" rx="3.6" ry="1.9" fill="#f08da0" opacity=".65"/><ellipse cx="78" cy="66" rx="3.6" ry="1.9" fill="#f08da0" opacity=".65"/>`;
+    case 'fox': // つり目で にんまり
+      return `<path d="M42 61.5 q5 -1 11.4 1 M42 61.5 q1 -4.4 -1.2 -6.4 M78 61.5 q-5 -1 -11.4 1 M78 61.5 q-1 -4.4 1.2 -6.4" fill="none" stroke="${INK}" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M40 66.5 h4.4 M80 66.5 h-4.4" stroke="#c8402f" stroke-width="1.8" stroke-linecap="round"/>`;
+    case 'cool': // 上のまぶたが まっすぐ
+      return `<path d="M43 57.4 h10.4 a5.2 5.2 0 0 1 -10.4 0z M66.6 57.4 h10.4 a5.2 5.2 0 0 1 -10.4 0z" fill="${INK}"/><path d="M41.4 57 h13.4 M65.2 57 h13.4" stroke="${INK}" stroke-width="2.4" stroke-linecap="round"/><circle cx="49.6" cy="59.4" r="1.2" fill="#fff"/><circle cx="73.2" cy="59.4" r="1.2" fill="#fff"/>`;
+    case 'dot': // 小さい点の目
+      return `<circle cx="49" cy="59.5" r="2.7" fill="${INK}"/><circle cx="71" cy="59.5" r="2.7" fill="${INK}"/><path d="M46 53 h5 M69 53 h5" stroke="${INK}" stroke-width="1.6" stroke-linecap="round" opacity=".55"/>`;
     default: // round
       return `<circle cx="48" cy="59" r="4.6" fill="${INK}"/><circle cx="72" cy="59" r="4.6" fill="${INK}"/>${hl(47)}${hl(71)}`;
   }
@@ -60,7 +111,10 @@ function eyes(kind) {
 export function ninjaSvg(ninjaId, opt = {}) {
   const n = getNinja(ninjaId);
   const colorItem = opt.color && opt.color !== 'base' ? getItem('color', opt.color) : null;
-  const body = colorItem?.value || n.color;
+  const body = colorItem?.value || n.body || n.color;
+  const own = deco(n.deco, body, n.accent);
+  // 白っぽい体（紙の忍）は、クリーム色の画面にとけないように ふちどる
+  const line = body === n.body ? ' stroke="#b3a27e" stroke-width="2"' : '';
   const costume = opt.costume || 'none';
   const cls = opt.cls ? ` class="${opt.cls}"` : '';
   const title = opt.title ? `<title>${opt.title}</title>` : '';
@@ -81,22 +135,24 @@ export function ninjaSvg(ninjaId, opt = {}) {
 
   return `<svg${cls} viewBox="0 0 120 150" xmlns="http://www.w3.org/2000/svg" role="img">${title}
     <ellipse cx="60" cy="143" rx="32" ry="5" fill="#000" opacity="0.18"/>
+    ${own.back}
     ${back}
     <rect x="44" y="120" width="12" height="22" rx="5" fill="#26242f"/>
     <rect x="64" y="120" width="12" height="22" rx="5" fill="#26242f"/>
-    <path d="M36 92 Q60 84 84 92 L90 128 Q60 137 30 128 Z" fill="${body}"/>
+    <path d="M36 92 Q60 84 84 92 L90 128 Q60 137 30 128 Z" fill="${body}"${line}/>
     <path d="M60 88 L60 130" stroke="#000" stroke-opacity="0.12" stroke-width="2"/>
     <rect x="32" y="112" width="56" height="7" rx="3" fill="${n.accent}"/>
-    <circle cx="29" cy="108" r="9" fill="${body}"/><circle cx="91" cy="108" r="9" fill="${body}"/>
+    <circle cx="29" cy="108" r="9" fill="${body}"${line}/><circle cx="91" cy="108" r="9" fill="${body}"${line}/>
     <circle cx="27" cy="114" r="5.5" fill="#26242f"/><circle cx="93" cy="114" r="5.5" fill="#26242f"/>
     <path d="M92 38 q18 -6 24 4 q-12 -2 -20 6z M92 44 q16 2 20 12 q-10 -6 -20 -4z" fill="${n.accent}"/>
-    <circle cx="60" cy="56" r="36" fill="${body}"/>
+    <circle cx="60" cy="56" r="36" fill="${body}"${line}/>
     <path d="M30 70 Q60 86 90 70" stroke="#000" stroke-opacity="0.12" stroke-width="2" fill="none"/>
     <rect x="31" y="48" width="58" height="22" rx="11" fill="${SKIN}"/>
     ${eyes(n.eye)}
     <rect x="25" y="33" width="70" height="11" rx="4" fill="${n.accent}"/>
     <rect x="47.5" y="30.5" width="25" height="17" rx="3.5" fill="${PLATE}" stroke="#8a93a3" stroke-width="1.5"/>
     ${symbol(n.symbol, n.color)}
+    ${own.front}
     ${front}
   </svg>`;
 }

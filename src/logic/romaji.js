@@ -109,10 +109,43 @@ export class RomajiMatcher {
     this.pos = 0; // 読みの何文字目まで打ち終わったか
     this.buf = ''; // いまの音のかたまりで打った文字
     this.typed = ''; // 正しく打った文字ぜんぶ
+    this.tail = 0; // 式神がうしろから打ったローマ字の数
   }
 
+  /** 前から打った分と、式神がうしろから打った分が出会ったら終わり */
   get done() {
-    return this.pos >= this.kana.length;
+    return this.pos >= this.kana.length || (this.tail > 0 && this._frontRest.length <= this.tail);
+  }
+
+  /** 式神の術：うしろから1文字打つ。打った文字を返す（もう終わっていたら ''） */
+  typeTail() {
+    const ch = this.rest.slice(-1);
+    if (ch) this.tail++;
+    return ch;
+  }
+
+  /** 式神がうしろから打った文字 */
+  get tailText() {
+    return this.tail ? this._frontRest.slice(-this.tail) : '';
+  }
+
+  /** 読みのうち、式神がうしろから打ち終わった文字数（かなの色分け用） */
+  get kanaTail() {
+    if (!this.tail) return 0;
+    const chunks = [];
+    for (let p = this.pos; p < this.kana.length; ) {
+      const c = chunkCandidates(this.kana, p)[0];
+      chunks.unshift([c.len, c.romas[0].length]);
+      p += c.len;
+    }
+    let left = this.tail;
+    let n = 0;
+    for (const [len, keys] of chunks) {
+      if (keys > left) break;
+      left -= keys;
+      n += len;
+    }
+    return n;
   }
 
   /**
@@ -157,9 +190,15 @@ export class RomajiMatcher {
     return this.rest[0] || '';
   }
 
-  /** まだ打っていない部分のお手本つづり（打った文字に合わせて変わる） */
+  /** まだ打っていない部分のお手本つづり（打った文字に合わせて変わる。式神が打った分はのぞく） */
   get rest() {
-    if (this.done) return '';
+    const r = this._frontRest;
+    return this.tail ? r.slice(0, Math.max(0, r.length - this.tail)) : r;
+  }
+
+  /** 自分が前から打った所より後ろの、お手本つづり（式神が打った分もふくむ） */
+  get _frontRest() {
+    if (this.pos >= this.kana.length) return '';
     const cands = chunkCandidates(this.kana, this.pos);
     for (const c of cands) {
       const r = c.romas.find((x) => x.startsWith(this.buf));

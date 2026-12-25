@@ -15,6 +15,7 @@ import { wordsStatus } from '../data/words.js';
 import { ninjaSvg } from '../ui/ninjaSvg.js';
 import { ninjutsuSealHtml, SCROLL_ICON } from '../ui/scrollUi.js';
 import { esc } from '../ui/typing.js';
+import { celebrateNinjas } from '../ui/ninjaJoin.js';
 import { startTitleShuriken } from '../ui/shuriken.js';
 
 export function showTitle(el, go) {
@@ -90,6 +91,8 @@ export function showTitle(el, go) {
   window.addEventListener('keydown', onKey);
   // 手裏剣：看板に2枚刺さって、ときどき背景を横切る
   const stopShuriken = startTitleShuriken(el.querySelector('.logo'));
+  // もう条件をみたしていた忍者がいたら、ここで仲間になる
+  celebrateNinjas(el, { waitMs: 400, onClose: (changed) => changed && go(showTitle) });
   return () => {
     window.removeEventListener('keydown', onKey);
     stopShuriken();
