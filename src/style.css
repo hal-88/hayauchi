@@ -1743,87 +1743,6 @@ svg.flip {
   gap: 14px;
   margin: 6px 0 10px;
 }
-.nj-cols {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 8px;
-  min-height: 0;
-}
-.nj-col {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  min-width: 0;
-}
-.nj-col-head {
-  font-weight: 800;
-  font-size: 13px;
-  color: #fff;
-  background: var(--nc);
-  border-radius: 8px;
-  text-align: center;
-  padding: 2px 0;
-}
-.nj-item {
-  font: inherit;
-  color: var(--ink);
-  display: flex;
-  align-items: center;
-  gap: 5px;
-  background: #fffaf0;
-  border: 2px solid var(--line);
-  border-radius: 10px;
-  padding: clamp(1px, 0.5vh, 4px) 6px;
-  cursor: pointer;
-  text-align: left;
-  min-width: 0;
-}
-.nj-item .nj-seal {
-  width: clamp(20px, 3.4vh, 26px);
-  height: clamp(20px, 3.4vh, 26px);
-  font-size: clamp(13px, 2.2vh, 17px);
-}
-.nj-name {
-  flex: 1;
-  min-width: 0;
-  font-weight: 800;
-  font-size: 13px;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.nj-st {
-  color: var(--gold);
-  font-size: 10px;
-  white-space: nowrap;
-}
-.nj-item.locked {
-  background: #eee6d2;
-  color: var(--ink-soft);
-}
-.nj-item.on {
-  border-color: var(--shu);
-  background: #fff1e6;
-}
-.nj-item {
-  position: relative;
-}
-.nj-item.set {
-  border-color: var(--shu);
-}
-.nj-item.set::after {
-  content: 'セット中';
-  position: absolute;
-  top: -7px;
-  right: 4px;
-  font-size: 9px;
-  font-weight: 800;
-  color: #fff;
-  background: var(--shu);
-  border-radius: 999px;
-  padding: 0 5px;
-  white-space: nowrap;
-}
 .nj-detail {
   padding: 14px;
   display: flex;
@@ -3809,38 +3728,207 @@ svg.flip {
 .biwa-gift .btn {
   white-space: nowrap;
 }
-/* 忍術えらび：まだ授かっていない特別な忍術 */
-.nj-item.secret.locked .nj-seal.unknown {
-  background: #e9dcf7;
-  color: #7a4bb0;
+/* 忍術をえらぶ：ジャンルごとのかたまりを横8マスに詰める。1つ1つは小さな巻物。
+   高さは画面のたてに合わせて、62px より低くなる小さい画面だけスクロールする */
+.nj-body {
+  grid-template-rows: minmax(0, 1fr) auto;
+  row-gap: 6px;
+  grid-template-columns: minmax(0, 1fr) clamp(200px, 20vw, 270px);
 }
-
-/* 忍術をえらぶ：術がふえても下のボタンと重ならないように、画面のたての長さに合わせて行をちぢめる */
-.nj-body,
-.nj-cols {
-  grid-template-rows: minmax(0, 1fr);
+.nj-body .keys-hint {
+  grid-column: 2;
 }
-.nj-col {
-  min-height: 0;
-  gap: clamp(2px, 0.5vh, 4px);
+.nj-body .keys-hint span {
+  display: inline-block;
+  margin: 0 4px;
 }
-.nj-col-head {
-  flex: none;
+.nj-board {
+  grid-row: 1 / 3;
+  container-type: size;
+  display: grid;
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  gap: 8px;
+  align-content: start;
+  overflow: hidden auto;
+  margin: 0 -5px;
+  padding: 0 5px 4px;
 }
-.nj-col > .nj-item {
-  flex: 0 1 clamp(28px, 4.6vh, 38px);
-  min-height: 0;
-  padding-top: 0;
-  padding-bottom: 0;
+.nj-block {
+  grid-column: span var(--w);
+  display: grid;
+  grid-template-columns: repeat(var(--w), minmax(0, 1fr));
+  gap: 8px;
+  align-content: start;
 }
-.nj-col > .nj-item .nj-seal {
-  flex: none;
-  width: clamp(15px, 3.1vh, 26px);
-  height: clamp(15px, 3.1vh, 26px);
-  font-size: clamp(10px, 2vh, 17px);
+.nj-block-head {
+  grid-column: 1 / -1;
+  height: 20px;
+  line-height: 20px;
+  margin-bottom: -2px;
+  border-radius: 6px;
+  background: var(--nc);
+  color: #fff;
+  font-weight: 800;
+  font-size: 13px;
+  text-align: center;
+}
+.nj-item {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  height: 76px;
+  height: clamp(62px, calc((100cqh - 4px - var(--bands) * 26px - (var(--rows) - 1) * 8px) / var(--rows)), 96px);
+  padding: 7px 3px;
+  font: inherit;
+  color: var(--ink);
+  background: #fffaf0;
+  border: 1.5px solid var(--line);
+  border-radius: 4px;
+  cursor: pointer;
+}
+/* 巻物の上と下の じく */
+.nj-item::before,
+.nj-item::after {
+  content: '';
+  position: absolute;
+  left: -4px;
+  right: -4px;
+  height: 7px;
+  border-radius: 4px;
+  background: var(--nc);
+}
+.nj-item::before {
+  top: -1px;
+}
+.nj-item::after {
+  bottom: -1px;
+}
+.nj-char {
+  font-family: var(--brush);
+  font-size: clamp(22px, 5.4cqh, 36px);
+  line-height: 1.1;
+  color: var(--nc);
+}
+.nj-name {
+  font-weight: 800;
+  font-size: clamp(11px, 1.9cqw, 16px);
+  line-height: 1.15;
+  white-space: nowrap;
+}
+.nj-st {
+  position: absolute;
+  top: 9px;
+  right: 3px;
+  width: 1em;
+  color: var(--gold);
+  font-size: 9px;
+  line-height: 1;
+  word-break: break-all;
+}
+.nj-item.locked {
+  background: #eee6d2;
+}
+.nj-item.locked::before,
+.nj-item.locked::after {
+  background: #cdc3ac;
+}
+.nj-item.locked .nj-char {
+  color: #b9b3a6;
+}
+/* まだ授かっていない特別な忍術 */
+.nj-item.secret.locked .nj-char {
+  color: #a98bcb;
+}
+.nj-item.on {
+  background: #ffe9d8;
+  outline: 3px solid var(--shu);
+  outline-offset: 1px;
+  z-index: 1;
+}
+.nj-now {
+  display: none;
+}
+.nj-item.set .nj-now {
+  display: block;
+  position: absolute;
+  top: -4px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 1;
+  font-size: 10px;
+  font-weight: 800;
+  line-height: 14px;
+  color: #fff;
+  background: var(--shu);
+  border-radius: 999px;
+  padding: 0 7px;
+  white-space: nowrap;
 }
 .nj-detail {
   min-height: 0;
+}
+
+/* たてが低い画面（盤が 494px＝62px×6段 に足りないとき）：大きな1文字をはぶいて、名前と★だけの低いブロックにする */
+@container (max-height: 493px) {
+  .nj-item {
+    height: clamp(40px, calc((100cqh - 4px - var(--bands) * 26px - (var(--rows) - 1) * 8px) / var(--rows)), 62px);
+  }
+  .nj-item:not(.locked) .nj-char {
+    display: none;
+  }
+  .nj-st {
+    position: static;
+    width: auto;
+    margin-top: 1px;
+  }
+  .nj-item.locked .nj-char {
+    font-size: 18px;
+    line-height: 1;
+  }
+}
+/* 横がせまい画面：説明を下にまわして、入る数だけ横にならべる（たてにスクロール） */
+@media (max-width: 760px) {
+  .nj-body {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr) auto;
+  }
+  .nj-board {
+    grid-row: 1;
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .nj-block {
+    grid-column: 1;
+    grid-template-columns: repeat(auto-fill, minmax(72px, 1fr));
+  }
+  .nj-board .nj-item {
+    height: 44px;
+  }
+  .nj-board .nj-name {
+    font-size: 13px;
+  }
+  .nj-board .nj-st {
+    position: static;
+    width: auto;
+  }
+  .nj-board .nj-item.locked .nj-char {
+    font-size: 18px;
+    line-height: 1;
+  }
+  .nj-board .nj-item:not(.locked) .nj-char,
+  .nj-detail .nj-seal.big,
+  .nj-body .keys-hint {
+    display: none;
+  }
+  .nj-detail {
+    display: block;
+    max-height: 24vh;
+    padding: 8px 12px;
+    overflow: hidden auto;
+    text-align: center;
+  }
 }
 
 /* ---- イナズマ決戦（1文字の早押し） ---- */
