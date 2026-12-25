@@ -2,6 +2,7 @@
 import { NINJAS, STARTER_IDS } from '../data/ninjas.js';
 import { ALL_ITEMS, DEFAULT_ITEMS, itemKey, REWARDS } from '../data/rewards.js';
 import { NINJUTSU, GACHA_NINJUTSU, NINJUTSU_STARTERS, SCROLL_RULES, getNinjutsu } from '../data/ninjutsu.js';
+import { growTamago, TAMAGO_KINDS } from '../logic/ninjutsuRules.js';
 
 const KEY = 'hayauchi.save';
 const listeners = new Set();
@@ -22,6 +23,7 @@ function fresh() {
     midare: { best: null }, // かくれ忍者をうて！の自己ベスト { count, miss }
     online: { played: 0 }, // みんなでたいせんを最後まで遊んだ回数（2026-12-25 から数えている）
     inazuma: { best: null, wins: {} }, // イナズマ決戦：best＝5回の合計の自己ベスト { ms, miss }（ms は +0.5秒こみ）、wins＝CPU決闘で勝った数（Lvごと）
+    tamago: { n: 0, kind: null }, // 口寄せのたまご（忍術）：セットして終えた試合の数と、生まれた動物
   };
 }
 
@@ -41,6 +43,7 @@ try {
       midare: { ...f.midare, ...raw.midare },
       online: { ...f.online, ...raw.online },
       inazuma: { ...f.inazuma, ...raw.inazuma },
+      tamago: { n: Number.isFinite(raw.tamago?.n) ? raw.tamago.n : 0, kind: TAMAGO_KINDS[raw.tamago?.kind] ? raw.tamago.kind : null },
       ninjas: [...new Set([...f.ninjas, ...(raw.ninjas || [])])],
       items: [...new Set([...f.items, ...(raw.items || [])])],
       ninjutsu: [...new Set([...f.ninjutsu, ...(raw.ninjutsu || [])])],
@@ -80,6 +83,13 @@ export const hasNinjutsu = (id) => data.ninjutsu.includes(id);
 export const getScrolls = () => data.scrolls;
 /** セットしている忍術のID */
 export const getMyNinjutsu = () => (data.profile?.ninjutsu && hasNinjutsu(data.profile.ninjutsu) ? data.profile.ninjutsu : NINJUTSU_STARTERS[0]);
+
+/** 口寄せのたまご { n, kind }（kind は生まれるまで null） */
+export const getTamago = () => data.tamago;
+/** たまごをセットして試合を終えた：1つ育つ（保存は呼んだ側で） */
+function raiseTamago() {
+  if (getMyNinjutsu() === 'tamago') data.tamago = growTamago(data.tamago);
+}
 
 /** 特別な忍術を授かる（もう覚えていたら何もしない）。新しく覚えたら true */
 export function grantNinjutsu(id) {
@@ -150,6 +160,7 @@ export function recordOnlineMatch(rank) {
   }
   addScrolls(n);
   data.online.played++; // 紙の忍の条件（イナズマ決戦・かくれ忍者の部屋でも数える）
+  raiseTamago();
   persist();
   return n;
 }
@@ -206,6 +217,7 @@ export function recordCpuMatch(level, win, rng = Math.random) {
   let scrolls = SCROLL_RULES.join;
   if (win) scrolls += level + (getMyNinjutsu() === 'manekineko' ? SCROLL_RULES.manekiWin : 0);
   addScrolls(scrolls);
+  raiseTamago();
   let reward = null;
   if (win) {
     const n = NINJAS.find((x) => x.unlockLevel === level);

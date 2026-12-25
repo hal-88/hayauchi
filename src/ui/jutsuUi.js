@@ -2,6 +2,7 @@
 import { getNinja, NINJAS } from '../data/ninjas.js';
 import { NINJUTSU } from '../data/ninjutsu.js';
 import { SHIKIGAMI_PATH } from './ninjaSvg.js';
+import { petSvg, NEKO_SVG } from './petSvg.js';
 
 // 術の名前 → 効果（案内に出す）
 const DESC = new Map([
@@ -136,6 +137,37 @@ export function hopShikigami(card) {
   el.classList.add('hop');
 }
 export const hideShikigami = (card) => card.querySelector('.shikigami')?.remove();
+/** 居合・とどめ：ことばを横切る ひとすじの刀 */
+export function slashFx(card) {
+  card.querySelector('.slash')?.remove();
+  const el = document.createElement('div');
+  el.className = 'slash';
+  el.innerHTML = '<svg viewBox="0 0 300 100" preserveAspectRatio="none" aria-hidden="true"><path d="M0 74 Q150 44 300 22 Q150 52 0 74z"/></svg>';
+  card.appendChild(el);
+  setTimeout(() => el.remove(), 450);
+}
+/** 忍びネコ：ネコが巻物の上を横切る。full＝術ぜんたいの長さ、ms＝のこり（おくれて届いたら とちゅうから） */
+export function nekoFor(card, ms, full) {
+  card.querySelector('.neko')?.remove();
+  const el = document.createElement('div');
+  el.className = 'neko';
+  el.innerHTML = NEKO_SVG;
+  el.style.setProperty('--neko-ms', `${full}ms`);
+  el.style.setProperty('--neko-delay', `${Math.round(ms - full)}ms`);
+  card.appendChild(el);
+  setTimeout(() => el.remove(), ms);
+}
+/** のぞき穴：次に打つ2文字しか見えない */
+export const nozokiFor = (card, ms) => timedClass(card, 'nozoki', ms);
+/** 口寄せのたまご：生まれた動物が手伝いに出てくる */
+export function showPet(card, kind, text) {
+  card.querySelector('.pet-help')?.remove();
+  const el = document.createElement('div');
+  el.className = 'pet-help';
+  el.innerHTML = `${petSvg(kind)}<b>${esc(text)}</b>`;
+  card.appendChild(el);
+  setTimeout(() => el.remove(), 2200);
+}
 /** 揺らし：文字がゆれる */
 export const wobbleFor = (card, ms) => timedClass(card, 'wobble', ms);
 /** 逆さ：問題が上下さかさま */

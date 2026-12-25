@@ -10,14 +10,16 @@
 // - 鏡：自分より「あと」に押された、自分へのじゃま術は、使った人にはね返る
 // - 心眼（常時）：見えなくする術はずっと効かない
 // - 身代わり（常時）：最初に受けたじゃま術を1回だけ無効
+// - 返り討ち（常時）：最初に受けたじゃま術を1回だけ、使った人にそのまま返す（もう返したかは、どの端末でも記録から同じに計算する）
+// - はね返ってきた術は、もう一度は はね返せない（結界・心眼・身代わりではふせげる）
 
 // じゃま術（相手にかかる術）
 export const JAMA = new Set([
   'mekuramashi', 'koorase', 'kakuremi', 'bakashi', 'oonami', // 忍者の術
-  'kemuridama', 'makibishi', 'yurashi', 'bunshin', 'sakasa', 'gozaru', 'kagenui', 'shuriken', 'jousha', 'inazuma', 'akebono', 'kakurenbo', // 忍術
+  'kemuridama', 'makibishi', 'yurashi', 'bunshin', 'sakasa', 'gozaru', 'kagenui', 'shuriken', 'jousha', 'inazuma', 'akebono', 'kakurenbo', 'shinobineko', 'nozokiana', // 忍術
 ]);
 // 見えなくする術（心眼で効かない）
-export const BLIND = new Set(['mekuramashi', 'kakuremi', 'bakashi', 'kemuridama', 'bunshin', 'sakasa', 'akebono', 'kakurenbo']);
+export const BLIND = new Set(['mekuramashi', 'kakuremi', 'bakashi', 'kemuridama', 'bunshin', 'sakasa', 'akebono', 'kakurenbo', 'shinobineko', 'nozokiana']);
 
 /**
  * 効いている術だけを残す（刀狩り・封印で消えたものを取りのぞく）
@@ -40,9 +42,73 @@ export function effectiveActs(acts, sealedBefore = new Set()) {
   return { eff, sealed };
 }
 
+// ---------- 部屋の記録（rounds）から、どの端末でも同じに計算する ----------
+/** 問題を r1, r2, … の順に [番号, 記録] でならべる */
+export const roundsOf = (room) =>
+  Object.entries(room?.rounds || {})
+    .map(([k, v]) => [+k.slice(1), v])
+    .sort((a, b) => a[0] - b[0]);
+
+/** その問題で使われた術（運試し・写し身は、出た術／まねした術として） */
+export function actsOfRound(rr) {
+  const acts = [];
+  for (const [uid, j] of Object.entries(rr?.jutsu || {})) acts.push({ uid, id: j.id, at: j.at });
+  for (const [uid, n] of Object.entries(rr?.nj || {})) acts.push({ uid, id: n.sub || n.id, raw: n.id, at: n.at, target: n.target || null });
+  return acts;
+}
+
+/** 問題ごとの、効いている術 [{n, rr, eff}]（封印は前の問題から引きつぐ） */
+export function effByRound(room) {
+  let sealed = new Set();
+  return roundsOf(room).map(([n, rr]) => {
+    const r = effectiveActs(actsOfRound(rr), sealed);
+    sealed = r.sealed;
+    return { n, rr, eff: r.eff };
+  });
+}
+
+/** 勝ちに必要な点：部屋の「N点先取」＋ 効いた延長の術の数 */
+export function goalOf(room) {
+  const more = effByRound(room).reduce((s, { eff }) => s + eff.filter((a) => a.id === 'enchou').length, 0);
+  return (room?.meta?.target || 0) + more;
+}
+
+/** 同盟の術：uid が取ったとき、いっしょに1点もらえる人 */
+export function doumeiMates(eff, uid) {
+  const mates = new Set();
+  for (const a of eff) {
+    if (a.id !== 'doumei' || !a.target) continue;
+    if (a.uid === uid) mates.add(a.target);
+    else if (a.target === uid) mates.add(a.uid);
+  }
+  return [...mates];
+}
+
 /** その人の常時型が、この問題で効くか（ほかの人の刀狩りが効いていたらダメ） */
 export function passivesOn(eff, uid) {
   return !eff.some((a) => a.id === 'katanagari' && a.uid !== uid);
+}
+
+const sameAct = (a, b) => !!a && !!b && a.uid === b.uid && a.id === b.id && a.at === b.at;
+
+/** 返り討ち：uid がこの問題で返すじゃま術（最初に受けた1つ。結界・鏡で先にふせいだ分はのぞく）。なければ null */
+export function kaeriuchiAct(uid, eff, targetsOf) {
+  if (!passivesOn(eff, uid)) return null;
+  const guarded = (a) => eff.some((x) => x.uid === uid && (x.id === 'kekkai' || x.id === 'kagami') && x.at < a.at);
+  return eff.find((a) => a.uid !== uid && JAMA.has(a.id) && targetsOf(a).includes(uid) && !guarded(a)) || null;
+}
+
+/**
+ * 返り討ち（1試合1回）：uid が試合の中で最初に返したじゃま術をさがす
+ * @param {{n:number, eff:object[], targetsOf:Function, shuriken?:{from:string,to:string}|null}[]} rounds 問題の順。shuriken＝その問題のおわりに投げた手裏剣
+ * @returns {{n:number, act:object}|null}
+ */
+export function firstKaeriuchi(uid, rounds) {
+  for (const { n, eff, targetsOf, shuriken } of rounds) {
+    const act = kaeriuchiAct(uid, eff, targetsOf) || (shuriken?.to === uid ? kaeriuchiAct(uid, eff, (a) => (a.id === 'shuriken' && a.uid === shuriken.from ? [uid] : [])) : null);
+    if (act) return { n, act };
+  }
+  return null;
 }
 
 /**
@@ -51,12 +117,19 @@ export function passivesOn(eff, uid) {
  * @param {(a:object)=>string[]} o.targetsOf じゃま術 a がだれにかかるか
  * @param {Set<string>} o.myPassives 自分の常時型（この問題で効くものだけ）
  * @param {boolean} o.migawariLeft 身代わりがまだ残っている
+ * @param {(uid:string)=>object|null} o.kaeshiOf その人が返り討ちで返すじゃま術（この問題の分。なければ null）
  * @returns {{hits:object[], blocked:object[], reflected:object[], migawari:object|null}}
  *   hits＝かかる術、blocked＝ふせいだ術、reflected＝はね返した術（使った人にかかる）、migawari＝身代わりで消した術
+ *   はね返した術・返ってきた術（reflectedBack）には by（'kagami'＝鏡 / 'kaeriuchi'＝返り討ち）がつく
  */
-export function resolveHits(me, eff, { targetsOf, myPassives = new Set(), migawariLeft = false }) {
+export function resolveHits(me, eff, { targetsOf, myPassives = new Set(), migawariLeft = false, kaeshiOf = () => null }) {
   const myKekkai = eff.find((a) => a.uid === me && a.id === 'kekkai');
-  const myKagami = eff.find((a) => a.uid === me && a.id === 'kagami');
+  // t が a を はね返すか（返すなら、何の術で）
+  const backBy = (t, a) => {
+    const k = eff.find((x) => x.uid === t && x.id === 'kagami');
+    if (k && k.at < a.at) return 'kagami';
+    return sameAct(kaeshiOf(t), a) ? 'kaeriuchi' : null;
+  };
   const out = { hits: [], blocked: [], reflected: [], migawari: null };
   let migawari = migawariLeft;
 
@@ -74,21 +147,18 @@ export function resolveHits(me, eff, { targetsOf, myPassives = new Set(), migawa
   // ほかの人から自分へのじゃま術
   for (const a of eff) {
     if (a.uid === me || !JAMA.has(a.id) || !targetsOf(a).includes(me)) continue;
-    if (myKagami && myKagami.at < a.at) {
-      out.reflected.push(a); // 使った人にはね返す
+    const by = backBy(me, a);
+    if (by) {
+      out.reflected.push({ ...a, by }); // 使った人にはね返す
       continue;
     }
     take(a);
   }
-  // 自分が使ったじゃま術が、相手の鏡ではね返ってきた
+  // 自分が使ったじゃま術が、相手の鏡・返り討ちではね返ってきた
   for (const a of eff) {
     if (a.uid !== me || !JAMA.has(a.id)) continue;
-    const back = targetsOf(a).some((t) => {
-      if (t === me) return false;
-      const k = eff.find((x) => x.uid === t && x.id === 'kagami');
-      return k && k.at < a.at;
-    });
-    if (back) take({ ...a, reflectedBack: true });
+    const by = targetsOf(a).filter((t) => t !== me).map((t) => backBy(t, a)).find(Boolean);
+    if (by) take({ ...a, reflectedBack: true, by });
   }
   return out;
 }

@@ -7,9 +7,9 @@
 // ・術どうしがぶつかったら先に押したほうが優先（clash.js）。効き目は巻物が開く直前（lock）に、全員の記録からまとめて決める
 import { RomajiMatcher } from '../logic/romaji.js';
 import { JUTSU_RULES, jutsuOf, jutsuName, canUseJutsu, shortenKana, leaderToSteal } from '../logic/jutsu.js';
-import { jutsuChipHtml, showJutsuBanner, blurFor, freezeFor, shockFor, akebonoFor, kakurenboFor, hideKana, jutsuHintHtml, drawJutsuHint, nudgeHint, flashCard, smokeFor, wobbleFor, flipFor, showFake, keyHelp, showYokoku, clearYokoku, bakashiFor, waveFor, showShikigami, hopShikigami, hideShikigami } from '../ui/jutsuUi.js';
-import { NJ_RULES, NJ_PASSIVE, PASSIVE_RULES, canUseNinjutsu, shoryakuKana, gozaruWord, joushaWord, extendWord, kakushidamaPoints, undameshiPick, kagenuiTargets, fakeWordFor, ninjaJutsuLimit, rengekiKana, kishikaiseiKana } from '../logic/ninjutsuRules.js';
-import { effectiveActs, resolveHits, passivesOn, lastOthersAct } from '../logic/clash.js';
+import { jutsuChipHtml, showJutsuBanner, blurFor, freezeFor, shockFor, akebonoFor, kakurenboFor, hideKana, jutsuHintHtml, drawJutsuHint, nudgeHint, flashCard, smokeFor, wobbleFor, flipFor, showFake, keyHelp, showYokoku, clearYokoku, bakashiFor, waveFor, showShikigami, hopShikigami, hideShikigami, slashFx, nekoFor, nozokiFor, showPet } from '../ui/jutsuUi.js';
+import { NJ_RULES, NJ_PASSIVE, PASSIVE_RULES, canUseNinjutsu, shoryakuKana, gozaruWord, joushaWord, extendWord, undameshiPick, kagenuiTargets, fakeWordFor, ninjaJutsuLimit, rengekiKana, kishikaiseiKana, autoAfterHit, wordForAll, winPoints, doumeiMateFor, tamagoHelps, tamagoNote, TAMAGO_KINDS } from '../logic/ninjutsuRules.js';
+import { effectiveActs, resolveHits, passivesOn, lastOthersAct, firstKaeriuchi, roundsOf, actsOfRound, goalOf, doumeiMates } from '../logic/clash.js';
 import { getNinjutsu } from '../data/ninjutsu.js';
 import { WALL_JUTSU, ninjaJutsuPoints } from '../data/ninjas.js';
 import { pickWords, WORDS } from '../data/words.js';
@@ -28,8 +28,8 @@ import {
   createRejoinWatch,
 } from '../online/room.js';
 import { setNetBanner } from '../ui/netBanner.js';
-import { getEquip, getProfile, recordOnlineMatch, getMyNinjutsu } from '../progress/save.js';
-import { scrollGainHtml } from '../ui/scrollUi.js';
+import { getEquip, getProfile, recordOnlineMatch, getMyNinjutsu, getTamago } from '../progress/save.js';
+import { scrollGainHtml, tamagoResultHtml } from '../ui/scrollUi.js';
 import { sfx } from '../audio/sfx.js';
 import { spawnAt } from '../ui/effects.js';
 import { ninjaSvg } from '../ui/ninjaSvg.js';
@@ -111,8 +111,13 @@ export function showOnlineBattle(el, go, { code }) {
   const appliedHits = new Set(); // もうかけた じゃま術
   let myHitIds = new Set(); // 自分にかかった じゃま術
   let makibishiHit = false; // まきびし：最初のミスだけ長く止まる
+  let firstKey = true; // この問題で、自分がまだ1文字も打っていない（居合）
+  const shownBack = new Set(); // 「はね返した！」を出した術
   let secondShown = false; // 二段構えの +1 を出した
   let shurikenOnMe = false; // 前の問題で手裏剣を受けた
+  let shurikenAdd = ''; // 手裏剣でふえた1文字
+  let builtWith = null; // ことばを決めたときの [自分の術, 受けたじゃま術]
+  let allKey = ''; // ことばを決めたときの、全員にかかる術（長巻物・あべこべ）
   let roundMiss = 0;
   let outThisRound = false; // 真剣勝負：この問題でまちがえたので、もう打てない
   const hard = () => !!room?.meta?.hard;
@@ -126,6 +131,7 @@ export function showOnlineBattle(el, go, { code }) {
   let winStreak = 0; // 連撃
   let lossStreak = 0; // 忍耐
   let rengekiNext = false;
+  let rengekiNow = false; // この問題が1文字少ない
   let nintaiNext = false;
 
   const myJutsu = () => jutsuOf(room?.members?.[myUid]?.ninja);
@@ -134,17 +140,9 @@ export function showOnlineBattle(el, go, { code }) {
   const njName = (id) => getNinjutsu(id)?.name || jutsuName(id);
 
   // ---------- 術の記録から計算する ----------
-  const roundsSorted = () =>
-    Object.entries(room?.rounds || {})
-      .map(([k, v]) => [+k.slice(1), v])
-      .sort((a, b) => a[0] - b[0]);
-  /** その問題で使われた術（運試し・写し身は、出た術／まねした術として） */
-  function actsOf(rr) {
-    const acts = [];
-    for (const [uid, j] of Object.entries(rr?.jutsu || {})) acts.push({ uid, id: j.id, at: j.at });
-    for (const [uid, n] of Object.entries(rr?.nj || {})) acts.push({ uid, id: n.sub || n.id, raw: n.id, at: n.at, target: n.target || null });
-    return acts;
-  }
+  const roundsSorted = () => roundsOf(room);
+  const actsOf = actsOfRound; // その問題で使われた術
+  const goal = () => goalOf(room); // 勝ちに必要な点（延長の術でふえる）
   /** n問目より前に封印された人 */
   function sealedBefore(n) {
     let sealed = new Set();
@@ -164,6 +162,8 @@ export function showOnlineBattle(el, go, { code }) {
     return effectiveActs(actsOf(room?.rounds?.[roundKey(localRound)]), sealedBefore(localRound));
   }
   const myEffIds = () => new Set(effNow().eff.filter((a) => a.uid === myUid).map((a) => a.id));
+  // 口寄せのたまご：かえっていて、この問題を手伝う番なら その動物（刀狩りで止まる）
+  const myPet = () => (myPassive === 'tamago' && tamagoHelps(localRound) && passiveOn() ? getTamago().kind : null);
   const passiveOn = () => !!myPassive && passivesOn(effNow().eff, myUid);
   const isSealed = (uid) => effNow().sealed.has(uid);
   // 忍者の術を使った回数と、使える回数（二刀流なら2回）
@@ -176,18 +176,38 @@ export function showOnlineBattle(el, go, { code }) {
   const ninjaBlocked = () => roundNj[myUid] && myNjRoundId() !== 'shinobiashi';
   const njBlocked = () => roundJ[myUid] && myNj.id !== 'shinobiashi';
 
-  /** じゃま術がだれにかかるか */
-  function targetsOf(a) {
-    if (a.id === 'kagenui' || a.id === 'jousha') return kagenuiTargets(scoresBefore(localRound), a.uid, order()); // 1位の人
+  /** じゃま術がだれにかかるか（n＝その術を使った問題） */
+  function targetsOf(a, n = localRound) {
+    if (a.id === 'kagenui' || a.id === 'jousha') return kagenuiTargets(scoresBefore(n), a.uid, order()); // 1位の人
     if (a.id === 'shuriken') return []; // 手裏剣はつぎの問題で（setupRound）
     return activeMembers(room)
       .map(([u]) => u)
       .filter((u) => u !== a.uid);
   }
 
+  /** 返り討ちの術：その人が最初に受けて返したじゃま術 { n＝何問目, act }。まだなら null（どの端末でも同じに計算する） */
+  function kaeriuchiOf(uid) {
+    if (room?.members?.[uid]?.nj !== 'kaeriuchi') return null;
+    let sealed = new Set();
+    const rounds = [];
+    for (const [n, rr] of roundsSorted()) {
+      if (n > localRound) break;
+      const r = effectiveActs(actsOf(rr), sealed);
+      sealed = r.sealed;
+      const w = rr?.winner;
+      rounds.push({ n, eff: r.eff, targetsOf: (a) => targetsOf(a, n), shuriken: w?.shurikenTo ? { from: w.uid, to: w.shurikenTo } : null });
+    }
+    return firstKaeriuchi(uid, rounds);
+  }
+  /** n問目に返り討ちで返す術（resolveHits にわたす） */
+  const kaeshiIn = (n) => (uid) => {
+    const k = kaeriuchiOf(uid);
+    return k?.n === n ? k.act : null;
+  };
+
   // ---------- 表示 ----------
   function drawPlayers() {
-    const target = room.meta.target;
+    const target = goal();
     const scores = scoresOf(room);
     const members = sortedMembers(room);
     const sealed = room.game ? effNow().sealed : new Set();
@@ -242,8 +262,9 @@ export function showOnlineBattle(el, go, { code }) {
       const c = canUseJutsu(id, mine, best);
       drawJutsuHint(hintEl, name, c.ok ? 'ready' : 'blocked', c.why);
     }
-    const c = canUseNinjutsu(myNj.id);
-    if (myPassive) drawJutsuHint(njHintEl, myNj.name, 'passive', passiveOn() ? 'ずっと効いている' : '刀狩りで止まっている');
+    const c = canUseNinjutsu(myNj.id, activeMembers(room).length);
+    if (kaeriuchiOf(myUid)) drawJutsuHint(njHintEl, myNj.name, 'used'); // 返り討ちは1試合1回
+    else if (myPassive) drawJutsuHint(njHintEl, myNj.name, 'passive', passiveOn() ? (myPassive === 'tamago' ? tamagoNote(getTamago()) : 'ずっと効いている') : '刀狩りで止まっている');
     else if (!c.ok) drawJutsuHint(njHintEl, myNj.name, 'blocked', c.why);
     else if (isSealed(myUid)) drawJutsuHint(njHintEl, myNj.name, 'used', '封印された');
     else if (njUsedBy(myUid)) drawJutsuHint(njHintEl, myNj.name, 'used');
@@ -274,9 +295,14 @@ export function showOnlineBattle(el, go, { code }) {
     njAnnounced.clear();
     appliedHits.clear();
     myHitIds = new Set();
+    builtWith = null;
+    allKey = '';
+    rengekiNow = false;
     revealDelay = 0;
     locked = false;
     makibishiHit = false;
+    firstKey = true;
+    shownBack.clear();
     secondShown = false;
     previewed = false;
     revealPerf = 0;
@@ -293,6 +319,7 @@ export function showOnlineBattle(el, go, { code }) {
 
     // 手裏剣の術：前の問題で取った人が2位に投げた（結界・鏡でふせげる。鏡ならはね返る）
     shurikenOnMe = false;
+    let shurikenNote = '';
     const prev = room.rounds?.[roundKey(g.round - 1)];
     const pw = prev?.winner;
     if (pw?.shurikenTo) {
@@ -300,18 +327,26 @@ export function showOnlineBattle(el, go, { code }) {
       const res = resolveHits(myUid, prevEff, {
         targetsOf: (a) => (a.id === 'shuriken' && a.uid === pw.uid ? [pw.shurikenTo] : []),
         myPassives: passivesOn(prevEff, myUid) && myPassive ? new Set([myPassive]) : new Set(),
+        kaeshiOf: kaeshiIn(g.round - 1),
       });
-      shurikenOnMe = res.hits.some((a) => a.id === 'shuriken');
+      const hit = res.hits.find((a) => a.id === 'shuriken');
+      shurikenOnMe = !!hit;
+      if (hit) shurikenNote = hit.reflectedBack ? '手裏剣が返ってきて1文字ふえる！' : '手裏剣で1文字ふえる！';
+      if (res.reflected.length) shurikenNote = `${njName(res.reflected[0].by)}で手裏剣を返した！`;
     }
     myWord = shurikenOnMe ? extendWord(word) : word;
+    shurikenAdd = myWord.kana.slice(word.kana.length);
     matcher = new RomajiMatcher(myWord.kana);
 
-    const scores = scoresOf(room);
-    const reach = sortedMembers(room)
-      .filter(([uid]) => (scores[uid] || 0) === room.meta.target - 1)
-      .map(([uid]) => nameOf(uid));
-    let label = reach.length ? `${reach.join('・')} あと1点！` : `${hard() ? '真剣勝負 ' : ''}第${g.round}問`;
-    if (shurikenOnMe) label = '手裏剣で1文字ふえる！';
+    // カウントダウン中に延長の術が出ることがあるので、出すたびに見なおす
+    const makeLabel = () => {
+      if (shurikenNote) return shurikenNote;
+      const scores = scoresOf(room);
+      const reach = sortedMembers(room)
+        .filter(([uid]) => (scores[uid] || 0) === goal() - 1)
+        .map(([uid]) => nameOf(uid));
+      return reach.length ? `${reach.join('・')} あと1点！` : `${hard() ? '真剣勝負 ' : ''}第${g.round}問`;
+    };
 
     const delay = g.showAt - db.now();
     const steps = Math.round(COUNTDOWN_MS / 1000); // 5・4・3・2・1
@@ -320,8 +355,9 @@ export function showOnlineBattle(el, go, { code }) {
       if (at <= -1000) continue;
       roundTimers.later(() => {
         if (phase !== 'countdown') return;
-        if (previewed) setCountdown(card, k, label);
-        else closeScroll(card, k, label);
+        if (previewed) setCountdown(card, k, makeLabel());
+        else closeScroll(card, k, makeLabel());
+        drawYokoku();
         sfx.count();
         drawHint();
       }, Math.max(0, at));
@@ -358,8 +394,10 @@ export function showOnlineBattle(el, go, { code }) {
 
   /** 自分が打つことばを決める（自分の術・受けたじゃま術・常時型） */
   function buildMyWord(myIds, hitIds) {
-    let w = shurikenOnMe ? myWord : word;
+    let w = wordForAll(word, effNow().eff, WORDS, localRound); // 長巻物・あべこべ（全員）
+    if (shurikenAdd) w = { ...w, text: w.text + shurikenAdd, kana: w.kana + shurikenAdd };
     if (hitIds.has('jousha')) w = joushaWord(w); // 盛者必衰：2回つづけて
+    if (myIds.has('shura')) w = joushaWord(w); // 修羅：自分から2回つづけて
     if (hitIds.has('gozaru')) w = gozaruWord(w); // ござる
     if (myIds.has('tanshuku')) {
       const s = shortenKana(w.kana);
@@ -367,17 +405,26 @@ export function showOnlineBattle(el, go, { code }) {
     }
     if (myIds.has('shoryaku')) w = { ...w, kana: shoryakuKana(w.kana) };
     if (passiveOn()) {
-      if (rengekiNext) {
+      if (rengekiNow || myPet() === 'gama') {
         const r = rengekiKana(w.kana);
         w = { ...w, kana: r.kana, cut: (r.cut || '') + (w.cut || '') };
       }
       const [, best] = myScoreAndBest();
-      if (myPassive === 'kishikaisei' && best === room.meta.target - 1) {
+      if (myPassive === 'kishikaisei' && best === goal() - 1) {
         const r = kishikaiseiKana(w.kana);
         w = { ...w, kana: r.kana, cut: (r.cut || '') + (w.cut || '') };
       }
     }
     return w;
+  }
+
+  const allWordKey = (eff) => ['nagamaki', 'abekobe'].filter((id) => eff.some((a) => a.id === id)).join();
+
+  /** 予告の術・たまごのタカ：1文字目を先に見せる（全員のことばが変わったら、見せなおす） */
+  function drawYokoku() {
+    if (phase !== 'countdown' || previewed) return;
+    if (!myEffIds().has('yokoku') && myPet() !== 'taka') return;
+    showYokoku(card, wordForAll(word, effNow().eff, WORDS, localRound).kana[0]);
   }
 
   /** 術の効き目を決める（先に押したほうが優先）。開く直前に1回、そのあと遅れて届いた術があればもう1回 */
@@ -389,23 +436,42 @@ export function showOnlineBattle(el, go, { code }) {
       targetsOf,
       myPassives: passiveOn() ? new Set([myPassive]) : new Set(),
       migawariLeft: migawariRoundStart,
+      kaeshiOf: kaeshiIn(localRound),
     });
     const hitIds = new Set(res.hits.map((a) => a.id));
     myHitIds = hitIds;
+    // はね返した（鏡・返り討ち）。先読みで早く決めたあとに受けた分も出す
+    for (const a of res.reflected) {
+      const key = `${a.uid}:${a.id}`;
+      if (shownBack.has(key)) continue;
+      shownBack.add(key);
+      showJutsuBanner(card, nameOf(myUid), njName(a.by), true, `${nameOf(a.uid)}の【${njName(a.id)}】をはね返した！`);
+    }
     if (!locked) {
       locked = true;
       migawariLeft = migawariRoundStart && !res.migawari;
-      // ふせいだ・はね返した・身代わり を自分の画面に出す
+      // ふせいだ・身代わり・はね返された を自分の画面に出す
       for (const a of res.blocked) showJutsuBanner(card, nameOf(myUid), myNj.name, true, `【${njName(a.id)}】をふせいだ！`);
-      for (const a of res.reflected) showJutsuBanner(card, nameOf(myUid), '鏡の術', true, `${nameOf(a.uid)}の【${njName(a.id)}】をはね返した！`);
       if (res.migawari) showJutsuBanner(card, nameOf(myUid), '身代わりの術', true, `【${njName(res.migawari.id)}】を消した！`);
-      for (const a of res.hits) if (a.reflectedBack) showJutsuBanner(card, nameOf(myUid), njName(a.id), false, '鏡ではね返された！');
+      for (const a of res.hits) if (a.reflectedBack) showJutsuBanner(card, nameOf(myUid), njName(a.id), false, a.by === 'kaeriuchi' ? '返り討ちにあった！' : '鏡ではね返された！');
       if (hitIds.has('kagenui')) revealDelay = NJ_RULES.kagenuiMs; // 影縫い：1秒おそく見える
-      if (!previewed) {
-        myWord = buildMyWord(myIds, hitIds);
-        matcher = new RomajiMatcher(myWord.kana);
+      if (rengekiNext && passiveOn()) {
+        rengekiNext = false;
+        rengekiNow = true;
       }
-      if (rengekiNext && passiveOn()) rengekiNext = false;
+      builtWith = [myIds, hitIds];
+      allKey = allWordKey(eff);
+      myWord = buildMyWord(myIds, hitIds);
+      matcher = new RomajiMatcher(myWord.kana);
+    } else if (phase === 'countdown' && allWordKey(eff) !== allKey) {
+      // 先読みで先に見たあとに、長巻物・あべこべが出た：まだ打つ前なので作りなおす（全員が同じことばになる）
+      allKey = allWordKey(eff);
+      myWord = buildMyWord(...builtWith);
+      matcher = new RomajiMatcher(myWord.kana);
+      if (previewed) {
+        renderWord(stage, myWord);
+        drawProgress(stage, myWord, matcher);
+      }
     }
     if (phase === 'typing') applyHits();
   }
@@ -427,6 +493,8 @@ export function showOnlineBattle(el, go, { code }) {
       }
       if (id === 'akebono' && left(NJ_RULES.akebonoMs) > 0) akebonoFor(card, left(NJ_RULES.akebonoMs), NJ_RULES.akebonoMs);
       if (id === 'kakurenbo' && left(NJ_RULES.kakurenboMs) > 0) kakurenboFor(card, left(NJ_RULES.kakurenboMs), NJ_RULES.kakurenboMs);
+      if (id === 'shinobineko' && left(NJ_RULES.nekoMs) > 0) nekoFor(card, left(NJ_RULES.nekoMs), NJ_RULES.nekoMs);
+      if (id === 'nozokiana' && left(NJ_RULES.nozokiMs) > 0) nozokiFor(card, left(NJ_RULES.nozokiMs));
       if (id === 'kakuremi') hideKana(card, true);
       if (id === 'bakashi' && left(JUTSU_RULES.bakashiMs) > 0) bakashiFor(card, left(JUTSU_RULES.bakashiMs));
       if (id === 'oonami') waveLeft = true; // 3文字打ったところで流される（washAway）
@@ -456,6 +524,15 @@ export function showOnlineBattle(el, go, { code }) {
       for (let i = 0; i < NJ_RULES.shunsokuKeys && !matcher.done; i++) matcher.input(matcher.rest[0]);
       drawProgress(stage, myWord, matcher);
     }
+    // 口寄せのたまご：かえった動物の手伝い（ガマは buildMyWord・タカは drawYokoku）
+    const pet = myPet();
+    if (pet) {
+      showPet(card, pet, `${TAMAGO_KINDS[pet].name}が手伝った！`);
+      if (pet === 'inu') {
+        matcher.autoType(PASSIVE_RULES.tamagoInuKeys);
+        drawProgress(stage, myWord, matcher);
+      }
+    }
     applyHits();
     drawHint();
     if (myEffIds().has('shikigami')) {
@@ -472,6 +549,13 @@ export function showOnlineBattle(el, go, { code }) {
 
   /** 1文字正しく打てたあと（自分でも式神でも） */
   function afterHit(byMe) {
+    // 居合・とどめの術：つづきを自動で打つ
+    const auto = autoAfterHit(matcher, myEffIds(), { first: byMe && firstKey, ms: performance.now() - revealPerf, wave: waveLeft });
+    if (byMe) firstKey = false;
+    if (auto) {
+      slashFx(card);
+      sfx.whoosh();
+    }
     drawProgress(stage, myWord, matcher);
     if (byMe) spawnAt(eq.effect, stage.querySelector('.romaji .typed'));
     if (matcher.done) phase === 'nidan' ? finishNidan() : finish();
@@ -542,7 +626,7 @@ export function showOnlineBattle(el, go, { code }) {
     if (njUsedBy(myUid)) return nudgeHint(njHintEl, 'もう使った');
     if (phase !== 'countdown' || tooLate()) return nudgeHint(njHintEl, 'カウントダウン中に');
     if (roundNj[myUid] || njBlocked()) return nudgeHint(njHintEl, '1問に1つまで');
-    if (!canUseNinjutsu(myNj.id).ok) {
+    if (!canUseNinjutsu(myNj.id, activeMembers(room).length).ok) {
       sfx.miss();
       return;
     }
@@ -561,6 +645,10 @@ export function showOnlineBattle(el, go, { code }) {
       rec.sub = copy;
     }
     if ((rec.sub || rec.id) === 'fuin') rec.target = leaderToSteal(scoresOf(room), myUid, order()); // 封印：1位の人
+    if ((rec.sub || rec.id) === 'doumei') {
+      const here = activeMembers(room).map(([u]) => u);
+      if (here.length >= 3) rec.target = doumeiMateFor(scoresOf(room), myUid, here); // 同盟：いちばん点が少ない人
+    }
     roundNj[myUid] = rec; // 二重押しよけ
     await db.claim(pathOf(code, `rounds/${roundKey(localRound)}/nj/${myUid}`), rec);
   }
@@ -590,12 +678,16 @@ export function showOnlineBattle(el, go, { code }) {
       if (rec.id === 'undameshi') after = `→【${jutsuName(rec.sub)}】が出た！`;
       if (rec.id === 'utsushimi') after = `→【${njName(rec.sub)}】をまねした！`;
       if (eid === 'fuin' && rec.target) after += ` ${nameOf(rec.target)}を封印！`;
+      const works = effNow().eff.some((a) => a.uid === uid && a.id === eid); // 刀狩り・封印で消えていない
+      if (works && eid === 'enchou') after += ` この試合は${goal()}点先取に！`;
+      if (works && eid === 'nagamaki') after += ' みんなのことばが長くなる！';
+      if (works && eid === 'abekobe') after += ' みんな後ろから打つ！';
+      if (works && eid === 'doumei' && rec.target) after += ` ${rec.target === myUid ? 'あなた' : nameOf(rec.target)}と手を組んだ！`;
       showJutsuBanner(card, nameOf(uid), j.name, mine, after);
       flashCard(card);
       sfx.jutsu(mine);
     }
     if (mine) {
-      if (eid === 'yokoku' && phase === 'countdown' && !previewed) showYokoku(card, word.kana[0]); // 予告
       if (eid === 'sakiyomi') scheduleSakiyomi(); // 運試し・写し身で先読みが出た
     }
     afterActChange();
@@ -610,6 +702,7 @@ export function showOnlineBattle(el, go, { code }) {
   /** 術がふえたとき：開いたあとなら、おくれて届いたじゃま術をかける */
   function afterActChange() {
     if (locked) lock();
+    drawYokoku();
     drawHint();
   }
 
@@ -641,11 +734,16 @@ export function showOnlineBattle(el, go, { code }) {
     stage.insertAdjacentHTML('beforeend', `<div class="judging">はんてい中…</div>`);
     const ids = myEffIds(); // 刀狩り・封印で消えた術は入らない
     // 鉄壁の術：ほかの人がこの問題で使っていたら、取っても点が入らない（逆転・達人もなし）
-    const walledBy = effNow().eff.find((a) => a.uid !== myUid && WALL_JUTSU.has(a.id))?.uid || null; // 鉄壁・龍神の術
+    const { eff } = effNow();
+    const progNow = room.rounds?.[roundKey(localRound)]?.prog || {};
+    const walledBy =
+      eff.find((a) => a.uid !== myUid && WALL_JUTSU.has(a.id))?.uid || // 鉄壁・龍神の術
+      eff.find((a) => a.uid !== myUid && a.id === 'aiuchi' && (progNow[a.uid] || 0) >= NJ_RULES.aiuchiRate)?.uid || // 相打ちの術：半分以上打てていた
+      null;
     const steal = !walledBy && ids.has('gyakuten') ? leaderToSteal(scoresOf(room), myUid, order()) : null;
     const othersIds = new Set(effNow().eff.filter((a) => a.uid !== myUid).map((a) => a.id));
     let { pts, gift } = ninjaJutsuPoints(ids, othersIds, roundMiss); // 倍撃・龍神・満開の術
-    if (ids.has('kakushidama')) pts = kakushidamaPoints(); // 隠し玉の術：0〜3点
+    pts = winPoints(pts, ids, eff.some((a) => a.id === 'nagamaki')); // 隠し玉（0〜3点）・修羅（3点）・長巻物（2点）
     if (walledBy) pts = 0;
     // 手裏剣の術：2位（いちばん進んでいた人）の次の問題を1文字ふやす
     let shurikenTo = null;
@@ -697,10 +795,12 @@ export function showOnlineBattle(el, go, { code }) {
         : blooms.some((u) => u !== w.uid) && pts === 2
           ? ' 満開が散って2点'
           : '';
-    const wallId = walled ? effNow().eff.find((a) => a.uid === w.wall && WALL_JUTSU.has(a.id))?.id : null;
-    const extra = `${walled ? `（${nameOf(w.wall)}の${wallId === 'ryujin' ? '龍神' : '鉄壁'}で0点）` : w.kd ? ` 隠し玉で${pts}点` : bloomNote ? bloomNote : pts > 1 ? ` +${pts}点` : ''}${w.bonus ? ' 達人+1' : ''}${
+    const wallId = walled ? effNow().eff.find((a) => a.uid === w.wall && (WALL_JUTSU.has(a.id) || a.id === 'aiuchi'))?.id : null;
+    const mates = pts > 0 ? doumeiMates(effNow().eff, w.uid) : []; // 同盟の術でいっしょに1点もらえた人
+    const mateNote = mates.length ? `（同盟で${mates.map((u) => (u === myUid ? 'あなた' : nameOf(u))).join('・')}にも1点）` : '';
+    const extra = `${walled ? `（${nameOf(w.wall)}の${{ ryujin: '龍神', aiuchi: '相打ち' }[wallId] || '鉄壁'}で0点）` : w.kd ? ` 隠し玉で${pts}点` : bloomNote ? bloomNote : pts > 1 ? ` +${pts}点` : ''}${w.bonus ? ' 達人+1' : ''}${
       w.steal ? `（${nameOf(w.steal)}から1点うばった）` : ''
-    }${w.shurikenTo ? `（${nameOf(w.shurikenTo)}に手裏剣）` : ''}`;
+    }${w.shurikenTo ? `（${nameOf(w.shurikenTo)}に手裏剣）` : ''}${mateNote}`;
     if (w.uid === myUid) {
       card.classList.add('won');
       stage.insertAdjacentHTML('beforeend', stampHtml(`取った！${extra}`, sec));
@@ -769,7 +869,7 @@ export function showOnlineBattle(el, go, { code }) {
     if (!room || room.meta.status === 'lobby') return null;
     const scores = scoresOf(room);
     const max = Math.max(0, ...Object.values(scores));
-    if (max >= room.meta.target) return 'target';
+    if (max >= goal()) return 'target';
     const me = room.members?.[myUid];
     if (!me || me.left) return 'cut'; // 部屋に自分がいない → 負けでおしまい（通信がきれただけなら、もどれる）
     if (room.meta.status === 'done') return 'ended'; // 通信がきれている間に、試合が終わっていた
@@ -835,6 +935,7 @@ export function showOnlineBattle(el, go, { code }) {
                   : ''
             }
             ${scrollGainHtml(scrolls)}
+            ${tamagoResultHtml()}
             <ol class="ranking">
               ${ranked
                 .map(
@@ -883,7 +984,7 @@ export function showOnlineBattle(el, go, { code }) {
       {
         mode: `みんなでたいせん${snapshot.meta?.hard ? '・真剣勝負' : ''} ${ranked.length}人`,
         headline: iGone ? '負け…' : `${myRank}位${myRank === 1 ? '！' : ''}`,
-        sub: `${me?.pts ?? 0}点（${snapshot.meta?.target ?? ''}点先取${snapshot.meta?.hard ? '・真剣勝負' : ''}）`,
+        sub: `${me?.pts ?? 0}点（${goalOf(snapshot) || ''}点先取${snapshot.meta?.hard ? '・真剣勝負' : ''}）`,
         lines: [`取った問題 ${mine.length}問・正確さ ${acc}%`],
         name: myM.name,
         ninja: myM.ninja,

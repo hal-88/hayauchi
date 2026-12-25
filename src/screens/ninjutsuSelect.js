@@ -1,7 +1,7 @@
 // 忍術をセットする（試合前に1つ）
 import { NINJUTSU, NINJUTSU_CATS, getNinjutsu, stars } from '../data/ninjutsu.js';
 import { hasNinjutsu, getMyNinjutsu, setNinjutsu, ninjutsuCount, getScrolls } from '../progress/save.js';
-import { ninjutsuSealHtml, ninjutsuTagsHtml, SCROLL_ICON } from '../ui/scrollUi.js';
+import { ninjutsuSealHtml, ninjutsuTagsHtml, tamagoHtml, SCROLL_ICON } from '../ui/scrollUi.js';
 import { esc } from '../ui/typing.js';
 import { sfx } from '../audio/sfx.js';
 import { showTitle } from './title.js';
@@ -56,6 +56,7 @@ export function showNinjutsuSelect(el, go, { first = false } = {}) {
          <div class="nj-d-name">${esc(j.name)}</div>
          ${ninjutsuTagsHtml(j)}
          <p class="nj-d-desc">${esc(j.desc)}</p>
+         ${sel === 'tamago' ? tamagoHtml() : ''}
          ${sel === getMyNinjutsu() ? '<p class="nj-d-set">いまセット中</p>' : ''}`
       : `<span class="nj-seal big unknown">？</span>
          <div class="nj-d-name">？？？</div>

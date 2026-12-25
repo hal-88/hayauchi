@@ -180,6 +180,13 @@ export class RomajiMatcher {
     return false;
   }
 
+  /** お手本のとおりに、前から n 文字まで自動で打つ。打てた数を返す */
+  autoType(n) {
+    let c = 0;
+    while (c < n && !this.done && this.rest && this.input(this.rest[0])) c++;
+    return c;
+  }
+
   _commit(len) {
     this.pos += len;
     this.buf = '';

@@ -8,6 +8,7 @@
 import { FIREBASE_CONFIG, ONLINE, isLocalMode } from './config.js';
 import { createLocalDb } from './localDb.js';
 import { setNetBanner } from '../ui/netBanner.js';
+import { effByRound, doumeiMates } from '../logic/clash.js';
 
 let dbPromise = null;
 
@@ -217,14 +218,14 @@ export const isMankaiMiss = (w) => !!w?.uid && w.wall === w.uid;
 export function scoresOf(room) {
   const s = {};
   for (const [uid] of sortedMembers(room)) s[uid] = 0;
-  const rounds = Object.entries(room?.rounds || {}).sort((a, b) => +a[0].slice(1) - +b[0].slice(1)); // r1, r2, … の順
-  for (const [, r] of rounds) {
+  for (const { rr: r, eff } of effByRound(room)) {
     const w = r?.winner;
     if (r?.second?.uid) s[r.second.uid] = (s[r.second.uid] || 0) + (r.second.pts ?? 1); // 二段構えの術：2位でも1点
     if (!w?.uid) continue;
     s[w.uid] = (s[w.uid] || 0) + (w.pts ?? 1) + (w.bonus || 0); // 倍撃の術なら2点・隠し玉なら0〜3点・達人の術の +1
     if (w.steal && s[w.steal] > 0) s[w.steal]--; // 逆転の術：1点うばう
     if (isMankaiMiss(w)) for (const uid of Object.keys(s)) if (uid !== w.uid) s[uid]++; // 満開の術でミス：ほかの人にも1点
+    if ((w.pts ?? 1) > 0) for (const uid of doumeiMates(eff, w.uid)) if (uid in s) s[uid]++; // 同盟の術：手を組んだ人にも1点
   }
   return s;
 }

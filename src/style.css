@@ -5374,6 +5374,152 @@ svg.flip {
   40% { transform: translateY(-14px) rotate(-10deg); }
 }
 
+/* 居合・とどめの術：ひとすじの刀が横切る */
+.slash {
+  position: absolute;
+  inset: 0;
+  z-index: 6;
+  overflow: hidden;
+  pointer-events: none;
+}
+.slash svg {
+  width: 100%;
+  height: 100%;
+  fill: #fff;
+  stroke: var(--ai);
+  stroke-width: 1.2;
+  animation: slash-pass 0.4s ease-out both;
+}
+@keyframes slash-pass {
+  0% { clip-path: inset(0 100% 0 0); }
+  45% { clip-path: inset(0); opacity: 1; }
+  to { clip-path: inset(0 0 0 100%); opacity: 0.6; }
+}
+
+/* ---- 忍術9つの追加（2026-12-26） ---- */
+/* 長巻物・あべこべ：ことばの上に出る一言 */
+.stage.long {
+  --lw: min(74vw, 900px); /* 巻物の中で字に使えるはば */
+}
+.stage.long .word-text {
+  font-size: min(clamp(40px, min(9vw, 11vh), 88px), calc(var(--lw) / var(--nt)));
+  white-space: nowrap;
+}
+.stage.long .word-kana {
+  font-size: min(clamp(18px, 3.6vh, 28px), calc(var(--lw) / var(--nk) / 1.08));
+  white-space: nowrap;
+}
+.stage.long .romaji {
+  font-size: clamp(20px, min(3.4vw, 4vh), 32px);
+  line-height: 1.35;
+}
+.word-note {
+  display: inline-block;
+  margin-bottom: 4px;
+  padding: 1px 14px;
+  border-radius: 999px;
+  background: var(--shu);
+  color: #fff;
+  font-weight: 800;
+  font-size: clamp(13px, 2.2vh, 17px);
+}
+/* 忍びネコ：巻物の上を横切る（長さは NJ_RULES.nekoMs。--neko-ms で受けとる） */
+.neko {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  overflow: hidden;
+  pointer-events: none;
+}
+.neko svg {
+  position: absolute;
+  bottom: 6%;
+  left: 0;
+  height: 86%;
+  animation: nekoWalk var(--neko-ms) linear var(--neko-delay) both;
+}
+.neko .leg {
+  transform-box: fill-box;
+  transform-origin: top center;
+  animation: nekoLeg 0.5s ease-in-out infinite alternate;
+}
+.neko .leg.b {
+  animation-delay: -0.5s;
+}
+@keyframes nekoWalk {
+  from { left: 0; transform: translateX(-100%); }
+  to { left: 100%; transform: translateX(0); }
+}
+@keyframes nekoLeg {
+  from { transform: rotate(-16deg); }
+  to { transform: rotate(16deg); }
+}
+/* のぞき穴：板でふさがれて、次に打つ2文字だけ見える */
+.scroll.nozoki .paper {
+  background: repeating-linear-gradient(0deg, transparent 0 46px, #9c7443 46px 48px), #b98a55;
+}
+.scroll.nozoki :is(.word-text, .word-kana, .word-kana span, .romaji, .romaji span) {
+  color: transparent;
+}
+.scroll.nozoki .romaji :is(.next, .n2) {
+  color: var(--ink);
+  background: #fffaf0;
+  border-bottom: 4px solid #fffaf0;
+  border-radius: 0;
+  --p: #fffaf0;
+}
+/* 影どうしが字にかぶらないよう、左の字は左へ・右の字は右へだけ広げる */
+.scroll.nozoki .romaji .next {
+  box-shadow: 0 -8px 0 var(--p), 0 6px 0 var(--p), -8px 0 0 var(--p), -8px -8px 0 var(--p), -8px 6px 0 var(--p);
+}
+.scroll.nozoki .romaji .n2 {
+  box-shadow: 0 -8px 0 var(--p), 0 6px 0 var(--p), 8px 0 0 var(--p), 8px -8px 0 var(--p), 8px 6px 0 var(--p);
+}
+/* 口寄せのたまご */
+.pet {
+  display: block;
+  flex: none;
+  width: 52px;
+  height: 52px;
+}
+.pet-help {
+  position: absolute;
+  left: 7%;
+  bottom: 12%;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  pointer-events: none;
+  font-size: 14px;
+}
+.pet-help b {
+  padding: 1px 10px;
+  border-radius: 999px;
+  background: #fffaf0;
+  border: 2px solid var(--line);
+}
+.pet-help .pet {
+  animation: shiki-hop 0.4s ease-out 2;
+}
+.tamago {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  text-align: left;
+}
+.tamago span {
+  display: grid;
+}
+.tamago small {
+  color: var(--ink-soft);
+  font-weight: 700;
+}
+.tamago.born b {
+  color: var(--shu);
+}
+
 /* ---- 「忍者が仲間になった！」（CPU戦いがいの遊び） ---- */
 .nj-join {
   position: fixed;

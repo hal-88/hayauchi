@@ -3,20 +3,20 @@
 // 忍術：カウントダウン中にエンター（発動型）。CPUは忍術を持たない。1問に使える術は1つまで（忍び足の術だけは別）。
 // 術どうしがぶつかったら先に押したほうが優先（clash.js）。常時型はセットしておくだけで効く。
 import { RomajiMatcher, toRomaji } from '../logic/romaji.js';
-import { pickWords } from '../data/words.js';
+import { pickWords, WORDS } from '../data/words.js';
 import { planCpu, typedCountAt, CPU_LEVELS } from '../logic/cpu.js';
 import { JUTSU_RULES, jutsuOf, jutsuName, canUseJutsu, shortenKana } from '../logic/jutsu.js';
-import { NJ_RULES, PASSIVE_RULES, NJ_PASSIVE, canUseNinjutsu, shoryakuKana, gozaruWord, joushaWord, extendWord, kakushidamaPoints, undameshiPick, ninjaJutsuLimit, kishikaiseiKana, rengekiKana } from '../logic/ninjutsuRules.js';
-import { effectiveActs, resolveHits, lastOthersAct, JAMA } from '../logic/clash.js';
+import { NJ_RULES, PASSIVE_RULES, NJ_PASSIVE, canUseNinjutsu, shoryakuKana, gozaruWord, joushaWord, extendWord, undameshiPick, ninjaJutsuLimit, kishikaiseiKana, rengekiKana, autoAfterHit, wordForAll, winPoints, tamagoHelps, tamagoNote, TAMAGO_KINDS } from '../logic/ninjutsuRules.js';
+import { effectiveActs, resolveHits, lastOthersAct, kaeriuchiAct, JAMA } from '../logic/clash.js';
 import { getNinjutsu } from '../data/ninjutsu.js';
 import { getNinja, cpuNinjaFor, ninjaJutsuPoints, WALL_JUTSU } from '../data/ninjas.js';
 import { getItem, kindLabel } from '../data/rewards.js';
-import { getProfile, getEquip, recordCpuMatch, equip, setProfile, getMyNinjutsu } from '../progress/save.js';
+import { getProfile, getEquip, recordCpuMatch, equip, setProfile, getMyNinjutsu, getTamago } from '../progress/save.js';
 import { sfx } from '../audio/sfx.js';
 import { spawnAt } from '../ui/effects.js';
 import { ninjaSvg } from '../ui/ninjaSvg.js';
-import { scrollGainHtml } from '../ui/scrollUi.js';
-import { jutsuChipHtml, showJutsuBanner, blurFor, freezeFor, hideKana, jutsuHintHtml, drawJutsuHint, nudgeHint, flashCard, keyHelp, showYokoku, clearYokoku, showShikigami, hopShikigami, hideShikigami } from '../ui/jutsuUi.js';
+import { scrollGainHtml, tamagoResultHtml } from '../ui/scrollUi.js';
+import { jutsuChipHtml, showJutsuBanner, blurFor, freezeFor, hideKana, jutsuHintHtml, drawJutsuHint, nudgeHint, flashCard, keyHelp, showYokoku, clearYokoku, showShikigami, hopShikigami, hideShikigami, slashFx, showPet } from '../ui/jutsuUi.js';
 import { STAMP_COOLDOWN_MS, stampIndexOf, stampBarHtml, showStamp, clearStamps } from '../ui/stamps.js';
 import { shareButtonHtml, setupShare, closeSharePanel } from '../ui/share.js';
 import { showTitle } from './title.js';
@@ -44,7 +44,7 @@ const MATCH_END_MS = 1800;
 
 // CPUが相手の術を受けたときにおそくなる時間（画面を見ていないCPU用の置きかえ）
 const CPU_HIT_DELAY = { mekuramashi: 600, koorase: JUTSU_RULES.freezeMs, kakuremi: 400, bakashi: 500, oonami: 500 };
-const CPU_NJ_DELAY = { kemuridama: 500, yurashi: 400, bunshin: 500, sakasa: 600, makibishi: 250, inazuma: 700, akebono: 600, kakurenbo: 600 };
+const CPU_NJ_DELAY = { kemuridama: 500, yurashi: 400, bunshin: 500, sakasa: 600, makibishi: 250, inazuma: 700, akebono: 600, kakurenbo: 600, shinobineko: 600, nozokiana: 500 };
 
 export function showCpuBattle(el, go, { level, target, foe }) {
   const me = getProfile();
@@ -128,6 +128,7 @@ export function showCpuBattle(el, go, { level, target, foe }) {
   };
 
   const score = { me: 0, cpu: 0 };
+  let goal = target; // 勝ちに必要な点（延長の術でふえる）
   const usedCount = { me: 0, cpu: 0 }; // 忍者の術を使った回数
   const limit = { me: ninjaJutsuLimit(myNj.id), cpu: 1 }; // 二刀流なら2回
   const used = { me: false, cpu: false }; // 使い切った
@@ -138,6 +139,8 @@ export function showCpuBattle(el, go, { level, target, foe }) {
   // 常時型
   const passive = NJ_PASSIVE.has(myNj.id) ? myNj.id : null;
   let migawariLeft = passive === 'migawari';
+  let kaeriuchiLeft = passive === 'kaeriuchi'; // 返り討ち：まだ返していない
+  let firstKey = true; // この問題で、自分がまだ1文字も打っていない（居合）
   let noMissWins = 0; // 達人
   let lossStreak = 0; // 忍耐
   let winStreak = 0; // 連撃
@@ -175,7 +178,7 @@ export function showCpuBattle(el, go, { level, target, foe }) {
     ]) {
       const pts = score[who];
       side.querySelector('.pts').textContent = pts;
-      side.querySelector('.dots').innerHTML = Array.from({ length: target }, (_, i) => `<i class="${i < pts ? 'on' : ''}"></i>`).join('');
+      side.querySelector('.dots').innerHTML = Array.from({ length: goal }, (_, i) => `<i class="${i < pts ? 'on' : ''}"></i>`).join('');
       side.querySelector('.jc').innerHTML =
         jutsuChipHtml(who === 'me' ? me.ninja : foeNinja.id, used[who]) +
         (limit[who] > 1 && !used[who] ? `<small class="left">×${limit[who] - usedCount[who]}</small>` : '') +
@@ -184,6 +187,8 @@ export function showCpuBattle(el, go, { level, target, foe }) {
   }
 
   // 1問に使える術は1つまで（忍び足の術を使った問題だけは、忍者の術も使える）
+  // 口寄せのたまご：かえっていて、この問題を手伝う番なら その動物
+  const pet = () => (passive === 'tamago' && tamagoHelps(round) ? getTamago().kind : null);
   const ninjaBlocked = () => roundNj && roundNj !== 'shinobiashi';
   const njBlocked = () => roundJ.me && myNj.id !== 'shinobiashi';
 
@@ -197,8 +202,9 @@ export function showCpuBattle(el, go, { level, target, foe }) {
       const c = canUseJutsu(jutsu.me, score.me, score.cpu);
       drawJutsuHint(hintEl, name, c.ok ? 'ready' : 'blocked', c.why);
     }
-    const c = canUseNinjutsu(myNj.id);
-    if (passive) drawJutsuHint(njHintEl, myNj.name, 'passive', 'ずっと効いている');
+    const c = canUseNinjutsu(myNj.id, 2);
+    if (passive === 'kaeriuchi' && !kaeriuchiLeft) drawJutsuHint(njHintEl, myNj.name, 'used');
+    else if (passive) drawJutsuHint(njHintEl, myNj.name, 'passive', passive === 'tamago' ? tamagoNote(getTamago()) : 'ずっと効いている');
     else if (!c.ok) drawJutsuHint(njHintEl, myNj.name, 'blocked', c.why);
     else if (njUsed) drawJutsuHint(njHintEl, myNj.name, 'used');
     else if (phase !== 'countdown') drawJutsuHint(njHintEl, myNj.name, 'wait');
@@ -264,7 +270,7 @@ export function showCpuBattle(el, go, { level, target, foe }) {
   function planCpuJutsu() {
     if (used.cpu || sealed.has('cpu') || !canUseJutsu(jutsu.cpu, score.cpu, score.me).ok) return;
     let p = round === 1 ? 0.05 : 0.2;
-    if (score.me >= target - 1) p = 0.7; // あと1点で負けそう
+    if (score.me >= goal - 1) p = 0.7; // あと1点で負けそう
     if (jutsu.cpu === 'gyakuten') p = Math.max(p, 0.4);
     if (Math.random() >= p) return;
     timers.later(() => {
@@ -279,7 +285,7 @@ export function showCpuBattle(el, go, { level, target, foe }) {
     if (njUsed) return nudgeHint(njHintEl, 'もう使った');
     if (phase !== 'countdown' || tooLate()) return nudgeHint(njHintEl, 'カウントダウン中に');
     if (roundNj || njBlocked()) return nudgeHint(njHintEl, '1問に1つまで');
-    if (!canUseNinjutsu(myNj.id).ok) {
+    if (!canUseNinjutsu(myNj.id, 2).ok) {
       sfx.miss();
       return;
     }
@@ -317,6 +323,16 @@ export function showCpuBattle(el, go, { level, target, foe }) {
     if (myNj.id === 'fuin') after = used.cpu ? '（CPUはもう術を使っている）' : '→ CPUの術を封印！';
     if (myNj.id === 'shinobiashi') after = '（相手には見えない）';
     if (roundNj === 'shoryaku') myWord = { ...myWord, kana: shoryakuKana(myWord.kana) };
+    if (roundNj === 'shura') myWord = joushaWord(myWord); // 修羅：自分から2回つづけて
+    if (roundNj === 'nagamaki' || roundNj === 'abekobe') myWord = wordForAll(myWord, roundActs, WORDS, round); // 長巻物・あべこべ（全員）
+    if (roundNj === 'nagamaki') after = 'ことばが長くなる！';
+    if (roundNj === 'abekobe') after = '後ろから打つ！';
+    if (roundNj === 'enchou') {
+      goal++; // 延長：勝ちに必要な点が1点ふえる
+      after = `この試合は${goal}点先取に！`;
+      $('.vs small').textContent = `${goal}点先取`;
+      drawScore();
+    }
     if (roundNj === 'yokoku') showYokoku(card, myWord.kana[0]);
     if (roundNj === 'fuin') {
       sealed.add('cpu');
@@ -330,7 +346,7 @@ export function showCpuBattle(el, go, { level, target, foe }) {
 
   // ---------- 1問の流れ ----------
   function nextRound() {
-    if (score.me >= target || score.cpu >= target) return showResult();
+    if (score.me >= goal || score.cpu >= goal) return showResult();
     round++;
     phase = 'countdown';
     roundNoEl.textContent = `第${round}問`;
@@ -344,8 +360,14 @@ export function showCpuBattle(el, go, { level, target, foe }) {
       rengekiNext = false;
       passiveNote = '連撃の術で1文字へる！';
     }
+    // 口寄せのたまご：ガマがことばを1文字へらす
+    if (pet() === 'gama') {
+      const r = rengekiKana(myWord.kana);
+      myWord = { ...myWord, kana: r.kana, cut: r.cut };
+      passiveNote = 'ガマが1文字へらしてくれる！';
+    }
     // 起死回生：相手があと1点で勝ちなら少し短く
-    if (passive === 'kishikaisei' && score.cpu === target - 1) {
+    if (passive === 'kishikaisei' && score.cpu === goal - 1) {
       const r = kishikaiseiKana(myWord.kana);
       myWord = { ...myWord, kana: r.kana, cut: (r.cut || '') + (myWord.cut || '') };
       passiveNote = '起死回生の術で短くなる！';
@@ -353,23 +375,28 @@ export function showCpuBattle(el, go, { level, target, foe }) {
     roundJ = { me: null, cpu: null };
     roundNj = null;
     roundActs = [];
+    firstKey = true;
     roundMiss = 0;
     previewed = false;
     card.classList.remove('peek');
     hideKana(card, false);
     clearYokoku(card);
+    if (pet() === 'taka') showYokoku(card, myWord.kana[0]);
     cpuRomaji = '';
     drawRival(0);
     revealAt = performance.now() + COUNTDOWN_MS;
-    const reach = [];
-    if (score.me === target - 1) reach.push(me.name);
-    if (score.cpu === target - 1) reach.push('CPU');
-    const label = passiveNote || (extraNext.me ? '手裏剣で1文字ふえる！' : reach.length ? `${reach.join('も')} あと1点！` : 'つぎの巻物');
+    // カウントダウン中に延長の術を使うことがあるので、出すたびに見なおす
+    const makeLabel = () => {
+      const reach = [];
+      if (score.me === goal - 1) reach.push(me.name);
+      if (score.cpu === goal - 1) reach.push('CPU');
+      return passiveNote || (extraNext.me ? '手裏剣で1文字ふえる！' : reach.length ? `${reach.join('も')} あと1点！` : 'つぎの巻物');
+    };
     const steps = Math.round(COUNTDOWN_MS / 1000); // 3・2・1
     for (let i = 0; i < steps; i++) {
       timers.later(() => {
-        if (previewed) setCountdown(card, steps - i, label);
-        else closeScroll(card, steps - i, label);
+        if (previewed) setCountdown(card, steps - i, makeLabel());
+        else closeScroll(card, steps - i, makeLabel());
         sfx.count();
       }, (i * COUNTDOWN_MS) / steps);
     }
@@ -399,16 +426,20 @@ export function showCpuBattle(el, go, { level, target, foe }) {
   function showWord() {
     if (!previewed) matcher = new RomajiMatcher(myWord.kana);
     clearYokoku(card);
-    // 術のぶつかり：先に押したほうが優先（刀狩り・封印・結界・鏡・心眼・身代わり）
+    // 術のぶつかり：先に押したほうが優先（刀狩り・封印・結界・鏡・心眼・身代わり・返り討ち）
     const { eff, sealed: s2 } = effectiveActs(roundActs, sealed);
     sealed = s2;
     const cpuAct = roundJ.cpu;
     roundJ.cpu = eff.find((a) => a.uid === 'cpu')?.id || null; // 刀狩りで消えたCPUの術は効かない
     if (cpuAct && !roundJ.cpu) showJutsuBanner(card, me.name, myNj.name, true, `CPUの【${jutsuName(cpuAct)}】を消した！`);
+    const targetsOf = (a) => [a.uid === 'me' ? 'cpu' : 'me'];
+    const kaeshi = kaeriuchiLeft ? kaeriuchiAct('me', eff, targetsOf) : null; // 返り討ち：最初に受けた1つを返す
+    if (kaeshi) kaeriuchiLeft = false;
     const res = resolveHits('me', eff, {
-      targetsOf: (a) => [a.uid === 'me' ? 'cpu' : 'me'],
+      targetsOf,
       myPassives: passive ? new Set([passive]) : new Set(),
       migawariLeft,
+      kaeshiOf: (uid) => (uid === 'me' ? kaeshi : null),
     });
     if (res.migawari) {
       migawariLeft = false;
@@ -417,7 +448,8 @@ export function showCpuBattle(el, go, { level, target, foe }) {
     for (const a of res.blocked) showJutsuBanner(card, me.name, myNj.name, true, `【${jutsuOrNjName(a.id)}】をふせいだ！`);
     myHits = res.hits.map((a) => a.id);
     // CPUが打つことば
-    let cw = extraNext.cpu ? extendWord(word) : word;
+    let cw = wordForAll(word, eff, WORDS, round); // 長巻物・あべこべはCPUも同じことば
+    if (extraNext.cpu) cw = extendWord(cw);
     if (roundJ.cpu === 'tanshuku') cw = { ...cw, kana: shortenKana(cw.kana).kana };
     if (roundNj === 'jousha' && score.cpu >= score.me) cw = joushaWord(cw); // 盛者必衰：CPUが1位（同点もふくむ）なら2回つづけて
     if (roundNj === 'gozaru') cw = gozaruWord(cw);
@@ -426,8 +458,8 @@ export function showCpuBattle(el, go, { level, target, foe }) {
     cpuRomaji = toRomaji(cw.kana);
     let delay = (CPU_HIT_DELAY[roundJ.me] || 0) + (CPU_NJ_DELAY[roundNj] || 0);
     if (roundNj === 'kagenui' && score.cpu >= score.me) delay += NJ_RULES.kagenuiMs; // CPUが1位なら
-    for (const a of res.reflected) delay += CPU_HIT_DELAY[a.id] || CPU_NJ_DELAY[a.id] || 0; // 鏡ではね返した
-    if (res.reflected.length) showJutsuBanner(card, me.name, '鏡の術', true, `【${jutsuOrNjName(res.reflected[0].id)}】をはね返した！`);
+    for (const a of res.reflected) delay += CPU_HIT_DELAY[a.id] || CPU_NJ_DELAY[a.id] || 0; // 鏡・返り討ちではね返した
+    if (res.reflected.length) showJutsuBanner(card, me.name, jutsuOrNjName(res.reflected[0].by), true, `【${jutsuOrNjName(res.reflected[0].id)}】をはね返した！`);
     plan = planCpu(cpuRomaji, level, Math.random, {
       reactScale: roundJ.cpu === 'sakiyomi' ? 0.25 : 1,
       delay,
@@ -442,6 +474,9 @@ export function showCpuBattle(el, go, { level, target, foe }) {
     if (roundNj === 'shunsoku') {
       for (let i = 0; i < NJ_RULES.shunsokuKeys && !matcher.done; i++) matcher.input(matcher.rest[0]);
     }
+    const p = pet();
+    if (p) showPet(card, p, `${TAMAGO_KINDS[p].name}が手伝った！`);
+    if (p === 'inu') matcher.autoType(PASSIVE_RULES.tamagoInuKeys); // 忍犬が最初の2文字を打つ
     drawProgress(stage, myWord, matcher);
     card.classList.remove('peek');
     t0 = performance.now();
@@ -471,12 +506,22 @@ export function showCpuBattle(el, go, { level, target, foe }) {
     }, plan.finishMs + 20);
   }
 
+  /** 居合・とどめの術：1文字正しく打てたすぐあとに、つづきを自動で打つ */
+  function autoType(byMe) {
+    const auto = autoAfterHit(matcher, new Set([roundNj]), { first: byMe && firstKey, ms: performance.now() - t0, wave: false });
+    if (byMe) firstKey = false;
+    if (!auto) return;
+    slashFx(card);
+    sfx.whoosh();
+  }
+
   /** 式神の術：紙の式神が うしろから1文字打つ */
   function shikigamiType() {
     if (cpuAlreadyDone() || performance.now() < stopUntil) return;
     if (!matcher.typeTail()) return;
     sfx.type();
     hopShikigami(card);
+    autoType(false);
     drawProgress(stage, myWord, matcher);
     if (matcher.done) endRound('me', performance.now() - t0);
   }
@@ -514,16 +559,20 @@ export function showCpuBattle(el, go, { level, target, foe }) {
     if (roundJ[winner] === 'mankai') note = gift ? ' ミスで相手にも1点' : ' 満開で3点';
     else if (roundJ[other] === 'mankai') note = ' 満開が散って2点';
     hideShikigami(card);
-    if (winner === 'me' && roundNj === 'kakushidama') {
-      pts = kakushidamaPoints(); // 隠し玉の術：0〜3点
-      note = ` 隠し玉で${pts}点`;
-    }
+    // 隠し玉（0〜3点）・修羅（3点）・長巻物（だれが取っても2点）
+    const base = pts;
+    pts = winPoints(pts, new Set(winner === 'me' ? [roundNj] : []), roundNj === 'nagamaki');
+    if (winner === 'me' && roundNj === 'kakushidama') note = ` 隠し玉で${pts}点`;
+    else if (pts !== base) note = ` ${roundNj === 'shura' ? '修羅' : '長巻物'}で${pts}点`;
     // 鉄壁・龍神の術：取られた側が使っていたら、取った側に点が入らない（逆転・達人もなし）
-    const walled = WALL_JUTSU.has(roundJ[other]);
+    // 相打ちの術：取られても、半分以上打てていたら相手は0点
+    const myRate = matcher.typed.length / (matcher.typed.length + matcher.rest.length || 1);
+    const aiuchi = winner === 'cpu' && roundNj === 'aiuchi' && myRate >= NJ_RULES.aiuchiRate;
+    const walled = WALL_JUTSU.has(roundJ[other]) || aiuchi;
     if (walled) {
       pts = 0;
       gift = 0;
-      note = ` ${roundJ[other] === 'ryujin' ? '龍神' : '鉄壁'}で0点`;
+      note = ` ${WALL_JUTSU.has(roundJ[other]) ? (roundJ[other] === 'ryujin' ? '龍神' : '鉄壁') : '相打ち'}で0点`;
     }
     score[winner] += pts;
     score[other] += gift; // 満開の術でミスして取った：相手にも1点
@@ -568,7 +617,7 @@ export function showCpuBattle(el, go, { level, target, foe }) {
       sfx.lose();
     }
     drawHint();
-    const over = score.me >= target || score.cpu >= target;
+    const over = score.me >= goal || score.cpu >= goal;
     // 二段構えの術：取られても、3秒以内に打ち切れば1点
     if (winner === 'cpu' && roundNj === 'nidan' && !over && !matcher.done) {
       phase = 'nidan';
@@ -593,7 +642,7 @@ export function showCpuBattle(el, go, { level, target, foe }) {
       stage.insertAdjacentHTML('beforeend', `<div class="judging done">二段構え +1点！</div>`);
       sfx.clear();
     }
-    const over = score.me >= target || score.cpu >= target;
+    const over = score.me >= goal || score.cpu >= goal;
     timers.later(nextRound, over ? MATCH_END_MS : ROUND_END_MS);
   }
 
@@ -652,6 +701,7 @@ export function showCpuBattle(el, go, { level, target, foe }) {
               ${ninjaSvg(foeNinja.id, { cls: 'avatar flip' })}
             </div>
             ${scrollGainHtml(scrolls)}
+            ${tamagoResultHtml()}
             ${win ? rewardHtml(reward) : '<p class="note">もう一回 チャレンジしてみよう！</p>'}
           </div>
           <div class="result-right">
@@ -689,7 +739,7 @@ export function showCpuBattle(el, go, { level, target, foe }) {
       {
         mode: `CPUとたいせん Lv${level}`,
         headline: win ? '勝ち！' : '負け…',
-        sub: `${score.me} - ${score.cpu}（${target}点先取）`,
+        sub: `${score.me} - ${score.cpu}（${goal}点先取）`,
         lines: [`あいて：${foeNinja.name}`, `${avg === null ? '' : `取った問題の平均 ${avg.toFixed(2)}秒・`}正確さ ${acc}%`],
         name: me.name,
         ninja: me.ninja,
@@ -770,6 +820,7 @@ export function showCpuBattle(el, go, { level, target, foe }) {
     if (matcher.input(k.char)) {
       totalKeys++;
       sfx.type();
+      autoType(true);
       drawProgress(stage, myWord, matcher);
       spawnAt(eq.effect, stage.querySelector('.romaji .typed'));
       if (matcher.done) {

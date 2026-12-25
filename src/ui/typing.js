@@ -45,7 +45,13 @@ export function openScroll(card, keepCount = false) {
 
 /** 出題の中身を stage に描く */
 export function renderWord(stage, word) {
+  // 長巻物・修羅でことばが長くなったときだけ、文字を小さくして1行におさめる（4人対戦でローマ字がかくれないように）
+  const long = word.text.length > 9 || word.kana.length > 16;
+  stage.classList.toggle('long', long);
+  stage.style.setProperty('--nt', word.text.length);
+  stage.style.setProperty('--nk', word.kana.length);
   stage.innerHTML = `
+    ${word.note ? `<div class="word-note">${esc(word.note)}</div>` : ''}
     <div class="word-text">${esc(word.text)}</div>
     <div class="word-kana"></div>
     <div class="romaji"></div>
@@ -65,7 +71,7 @@ export function drawProgress(stage, word, matcher) {
   const rest = matcher.rest;
   stage.querySelector('.romaji').innerHTML =
     `<span class="typed">${esc(matcher.typed)}</span>` +
-    (rest ? `<span class="next">${esc(rest[0])}</span><span class="rest">${esc(rest.slice(1))}</span>` : '') +
+    (rest ? `<span class="next">${esc(rest[0])}</span><span class="rest"><span class="n2">${esc(rest.slice(1, 2))}</span>${esc(rest.slice(2))}</span>` : '') +
     (matcher.tail ? `<span class="tail">${esc(matcher.tailText)}</span>` : ''); // 式神がうしろから打った分
 }
 
