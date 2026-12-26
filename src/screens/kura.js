@@ -1,7 +1,6 @@
 // ごほうびの蔵：集めた見た目・音を見て、そうびする
 import { REWARD_KINDS, REWARDS } from '../data/rewards.js';
-import { NINJAS } from '../data/ninjas.js';
-import { getProfile, getEquip, hasItem, hasNinja, equip, collectionCount } from '../progress/save.js';
+import { getProfile, getEquip, hasItem, hasNinja, equip, collectionCount, visibleNinjas } from '../progress/save.js';
 import { ninjaSvg } from '../ui/ninjaSvg.js';
 import { bgSvg } from '../ui/backgrounds.js';
 import { spawnAt, spawnEffect } from '../ui/effects.js';
@@ -52,9 +51,10 @@ export function showKura(el, go) {
     $('.kp-art').innerHTML = `<div class="kp-bg">${bgSvg(eq.bg)}</div>${ninjaSvg(p.ninja, { color: eq.color, costume: eq.costume, cls: 'kp-ninja' })}`;
     const cc = collectionCount();
     $('.count').textContent = `${cc.have} / ${cc.total}`;
+    const list = visibleNinjas(); // かくし忍者（神の忍）は、CPU Lv6 に勝つまで数にも入れない
     $('.kp-ninjas').innerHTML =
-      `<div class="kp-label">仲間の忍者 ${NINJAS.filter((n) => hasNinja(n.id)).length} / ${NINJAS.length}</div>` +
-      `<div class="kp-row">${NINJAS.map((n) => ninjaSvg(n.id, { cls: `tiny ${hasNinja(n.id) ? '' : 'silhouette'}`, title: hasNinja(n.id) ? n.name : '？？？' })).join('')}</div>`;
+      `<div class="kp-label">仲間の忍者 ${list.filter((n) => hasNinja(n.id)).length} / ${list.length}</div>` +
+      `<div class="kp-row">${list.map((n) => ninjaSvg(n.id, { cls: `tiny ${hasNinja(n.id) ? '' : 'silhouette'}`, title: hasNinja(n.id) ? n.name : '？？？' })).join('')}</div>`;
   }
 
   function drawItems() {

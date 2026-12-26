@@ -1,6 +1,7 @@
-// 忍者13人。starter＝最初から使える、unlockLevel＝CPU戦でそのLvにはじめて勝つと仲間になる
+// 忍者14人。starter＝最初から使える、unlockLevel＝CPU戦でそのLvにはじめて勝つと仲間になる
 // unlock＝ほかの遊びで仲間になる（by＝条件の種類。判定は src/progress/save.js の MET、text＝画面に出す条件）
 // body＝着物の色（なければ color）
+// secret＝かくし忍者。出てくるLv（unlockLevel）がえらべるようになるまで、どの画面にも出さない
 // jutsu＝忍者の術のID（src/logic/jutsu.js で効果を決める）、jutsuInfo＝表示用の名前と説明
 export const NINJAS = [
   {
@@ -61,7 +62,17 @@ export const NINJAS = [
     unlock: { by: 'online', n: 5, text: 'みんなでたいせんで5回遊ぶ' },
     jutsu: 'shikigami', jutsuInfo: { name: '式神の術', desc: 'その問題の間、紙の式神がうしろの文字から打ってくれる' },
   },
+  {
+    // 2026-12-26 ゆぐ：CPU Lv7（かみ）に勝つと仲間になる。Lv6（でんせつ）に勝つまでは かくす
+    // 術は Claude の案：龍神＝炎＋鉄 なので、神速＝風＋雷（先読み＋短縮）。IDは shin（kami は紙の忍）
+    id: 'shin', name: '神の忍', color: '#b98a12', body: '#fbf6e6', accent: '#e9b92e', eye: 'god', symbol: 'torii', deco: 'god',
+    unlockLevel: 7, secret: true,
+    jutsu: 'shinsoku', jutsuInfo: { name: '神速の術', desc: 'その問題が2秒早く見えて、文字数も半分になる' },
+  },
 ];
+
+/** かくし忍者をのぞいた13人（かくれ忍者をうて！の敵・運試しの術の候補。部屋のみんなで同じならびにするため、人によって変えない） */
+export const PUBLIC_NINJAS = NINJAS.filter((n) => !n.secret);
 
 /** 仲間になる条件の文（まだ仲間でない忍者のカードと説明に出す） */
 export function unlockText(n) {
@@ -71,6 +82,9 @@ export function unlockText(n) {
 /** 取ったら2点になる術（倍撃・龍神）と、取られても相手に点が入らない術（鉄壁・龍神） */
 export const DOUBLE_JUTSU = new Set(['bageki', 'ryujin']);
 export const WALL_JUTSU = new Set(['teppeki', 'ryujin']);
+/** 2秒早く見える術（先読み・神速）と、文字数が半分になる術（短縮・神速） */
+export const PREVIEW_JUTSU = new Set(['sakiyomi', 'shinsoku']);
+export const SHORTEN_JUTSU = new Set(['tanshuku', 'shinsoku']);
 
 /**
  * 忍者の術で決まる点。mine＝取った人に効いている術、others＝ほかの人に効いている術、miss＝取った人のその問題のミスの数
@@ -91,7 +105,7 @@ export function getNinja(id) {
   return NINJAS.find((n) => n.id === id) || NINJAS[0];
 }
 
-/** CPU戦の相手。Lv2〜6は、勝つと仲間になる忍者（Lv6は龍の忍）。Lv1は最初の4人からランダム */
+/** CPU戦の相手。Lv2〜7は、勝つと仲間になる忍者（Lv6は龍の忍・Lv7は神の忍）。Lv1は最初の4人からランダム */
 export function cpuNinjaFor(level, rng = Math.random) {
   const n = NINJAS.find((x) => x.unlockLevel === level);
   if (n) return n;

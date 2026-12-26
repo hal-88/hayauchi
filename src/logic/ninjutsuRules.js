@@ -1,6 +1,6 @@
 // 忍術（自分でセットする術）の決まりごと。画面に依存しない。
 // 術どうしがぶつかったときの判定は clash.js。
-import { NINJAS } from '../data/ninjas.js';
+import { PUBLIC_NINJAS } from '../data/ninjas.js';
 import { getNinjutsu } from '../data/ninjutsu.js';
 import { canUseJutsu } from './jutsu.js';
 
@@ -241,9 +241,9 @@ export function kakushidamaPoints(rng = Math.random) {
   return Math.floor(rng() * 4);
 }
 
-/** 運試しの術：忍者みんなの術からランダム（逆転の術は負けているときだけ候補） */
+/** 運試しの術：忍者みんなの術からランダム（逆転の術は負けているときだけ候補。かくし忍者の術は出ない） */
 export function undameshiPick(myScore, bestOther, rng = Math.random) {
-  const ids = NINJAS.map((n) => n.jutsu).filter((id) => canUseJutsu(id, myScore, bestOther).ok);
+  const ids = PUBLIC_NINJAS.map((n) => n.jutsu).filter((id) => canUseJutsu(id, myScore, bestOther).ok);
   return ids[Math.floor(rng() * ids.length)];
 }
 

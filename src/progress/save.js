@@ -1,5 +1,6 @@
 // 記録はこの端末のブラウザ（localStorage）にだけ保存する
 import { NINJAS, STARTER_IDS } from '../data/ninjas.js';
+import { CPU_LEVELS } from '../logic/cpu.js';
 import { ALL_ITEMS, DEFAULT_ITEMS, itemKey, REWARDS } from '../data/rewards.js';
 import { NINJUTSU, GACHA_NINJUTSU, NINJUTSU_STARTERS, SCROLL_RULES, getNinjutsu } from '../data/ninjutsu.js';
 import { growTamago, TAMAGO_KINDS } from '../logic/ninjutsuRules.js';
@@ -204,10 +205,23 @@ export function cpuWins(level) {
   return data.cpu.wins[level] || 0;
 }
 
+/** そのLvを CPU戦でえらべるか（かくしレベルは、手前のLvに勝つと出てくる） */
+export function levelOpen(level) {
+  const L = CPU_LEVELS[level - 1];
+  if (!L) return false;
+  // 手前のLvに勝った記録があるか、そのLvの忍者がもう仲間なら出す
+  return !L.after || cpuWins(L.after) > 0 || NINJAS.some((n) => n.unlockLevel === L.after && hasNinja(n.id));
+}
+
+/** 画面に出していい忍者（かくし忍者は、出てくるLvがえらべるようになるか、仲間になるまで出さない） */
+export function visibleNinjas() {
+  return NINJAS.filter((n) => !n.secret || hasNinja(n.id) || levelOpen(n.unlockLevel));
+}
+
 /**
  * CPU戦の結果を記録して、巻物とごほうびを決める。
  * 巻物：参加で2本、勝つと＋Lvの数（招き猫の術ならさらに＋2）。
- * ごほうび：Lv2〜5にはじめて勝つ→その忍者が仲間に。それ以外の勝ち→持っていない見た目のごほうびをランダムで1つ。
+ * ごほうび：Lv2〜7にはじめて勝つ→その忍者が仲間に。それ以外の勝ち→持っていない見た目のごほうびをランダムで1つ。
  * @returns {{scrolls:number, reward: null | {type:'ninja', id} | {type:'item', kind, id} | {type:'complete'}}}
  */
 export function recordCpuMatch(level, win, rng = Math.random) {
@@ -334,7 +348,7 @@ export function recordSolo(totalMs) {
 }
 
 export function collectionCount() {
-  const total = Object.values(REWARDS).reduce((a, l) => a + l.length, 0) + NINJAS.length;
+  const total = Object.values(REWARDS).reduce((a, l) => a + l.length, 0) + visibleNinjas().length;
   return { have: data.items.length + data.ninjas.length, total };
 }
 

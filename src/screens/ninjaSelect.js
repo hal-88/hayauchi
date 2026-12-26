@@ -1,6 +1,6 @@
 // 忍者えらび＋ニックネーム（本名は入れない）
 import { NINJAS, unlockText } from '../data/ninjas.js';
-import { getProfile, getEquip, hasNinja, setProfile } from '../progress/save.js';
+import { getProfile, getEquip, hasNinja, setProfile, visibleNinjas } from '../progress/save.js';
 import { ninjaSvg } from '../ui/ninjaSvg.js';
 import { esc } from '../ui/typing.js';
 import { sfx } from '../audio/sfx.js';
@@ -8,19 +8,20 @@ import { showTitle } from './title.js';
 import { showNinjutsuSelect } from './ninjutsuSelect.js';
 
 const NAME_MAX = 8;
-const COLS = 5; // 忍者のならび（13人になったので 5人×3段。2026-12-25。9人のときは3×3）
+const COLS = 5; // 忍者のならび（5人×3段。13人＋かくし忍者1人。2026-12-25。9人のときは3×3）
 
 export function showNinjaSelect(el, go, { first = false } = {}) {
   const p = getProfile();
   const eq = getEquip();
   let sel = p?.ninja || NINJAS[0].id;
+  const LIST = visibleNinjas(); // かくし忍者（神の忍）は、CPU Lv6 に勝つまで出さない
 
   el.innerHTML = `
     <section class="select panel-page" data-nav="own">
       <h2>${first ? 'きみの忍者をえらぼう' : '忍者をえらぶ'}</h2>
       <div class="select-body">
         <div class="ninja-grid">
-          ${NINJAS.map(
+          ${LIST.map(
             (n) => `
             <button type="button" class="ninja-card ${hasNinja(n.id) ? '' : 'locked'}" data-id="${n.id}" style="--nc:${n.color}">
               ${ninjaSvg(n.id, { cls: `card-ninja ${hasNinja(n.id) ? '' : 'silhouette'}` })}
@@ -57,7 +58,7 @@ export function showNinjaSelect(el, go, { first = false } = {}) {
   const err = el.querySelector('.err');
 
   function draw() {
-    const n = NINJAS.find((x) => x.id === sel);
+    const n = LIST.find((x) => x.id === sel);
     const owned = hasNinja(sel);
     el.querySelectorAll('.ninja-card').forEach((b) => b.classList.toggle('on', b.dataset.id === sel));
     el.querySelector('.detail-art').innerHTML = ninjaSvg(sel, {
@@ -104,10 +105,10 @@ export function showNinjaSelect(el, go, { first = false } = {}) {
     const moves = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -COLS, ArrowDown: COLS };
     if (moves[e.key] !== undefined) {
       e.preventDefault();
-      const i = NINJAS.findIndex((n) => n.id === sel);
+      const i = LIST.findIndex((n) => n.id === sel);
       const j = i + moves[e.key];
-      if (j >= 0 && j < NINJAS.length && !(Math.abs(moves[e.key]) === 1 && Math.floor(j / COLS) !== Math.floor(i / COLS))) {
-        sel = NINJAS[j].id;
+      if (j >= 0 && j < LIST.length && !(Math.abs(moves[e.key]) === 1 && Math.floor(j / COLS) !== Math.floor(i / COLS))) {
+        sel = LIST[j].id;
         sfx.click();
         draw();
       }

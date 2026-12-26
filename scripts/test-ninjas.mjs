@@ -5,7 +5,9 @@ globalThis.localStorage = { getItem: (k) => store[k] ?? null, setItem: (k, v) =>
 store['hayauchi.save'] = JSON.stringify({ v: 1, profile: { name: 'はやて', ninja: 'kaze' }, ninjas: ['kaze'], midare: { best: { count: 20, miss: 1 } } });
 
 const save = await import('../src/progress/save.js');
-const { NINJAS, ninjaJutsuPoints } = await import('../src/data/ninjas.js');
+const { NINJAS, PUBLIC_NINJAS, PREVIEW_JUTSU, SHORTEN_JUTSU, cpuNinjaFor, ninjaJutsuPoints } = await import('../src/data/ninjas.js');
+const { CPU_LEVELS, averageSeconds } = await import('../src/logic/cpu.js');
+const { undameshiPick } = await import('../src/logic/ninjutsuRules.js');
 const { scoresOf, isMankaiMiss } = await import('../src/online/room.js');
 const { RomajiMatcher, chunkCandidates, toRomaji } = await import('../src/logic/romaji.js');
 const { readFileSync } = await import('node:fs');
@@ -20,7 +22,7 @@ const eq = (name, got, want) => {
   }
 };
 
-eq('忍者は13人・IDも術もかぶらない', [NINJAS.length, new Set(NINJAS.map((n) => n.id)).size, new Set(NINJAS.map((n) => n.jutsu)).size], [13, 13, 13]);
+eq('忍者は14人・IDも術もかぶらない', [NINJAS.length, new Set(NINJAS.map((n) => n.id)).size, new Set(NINJAS.map((n) => n.jutsu)).size], [14, 14, 14]);
 eq('IDは20文字まで（Firebase のルール）', NINJAS.every((n) => n.id.length <= 20 && n.jutsu.length <= 20), true);
 
 // 点数
@@ -104,5 +106,28 @@ for (const id of ['bakashi', 'oonami']) {
   eq(`${id} と心眼`, hit('B', ['shingan']), id === 'bakashi' ? [] : [id]);
 }
 
-console.log(fail ? `NG ${fail}件` : 'OK（忍者13人・点数・式神・仲間になる条件・化かしと大波）');
+// かくしレベル Lv7 かみ と 神の忍：Lv6（でんせつ）に勝つまで どこにも出ない → Lv7 に勝つと仲間に
+{
+  const ids = () => save.visibleNinjas().map((n) => n.id);
+  eq('Lv7 は かみ・相手は神の忍', [CPU_LEVELS.length, CPU_LEVELS[6].name, CPU_LEVELS[6].after, cpuNinjaFor(7).id], [7, 'かみ', 6, 'shin']);
+  const sec = averageSeconds(7, 8.3);
+  eq('かみは 1問 約1秒（0.9〜1.05）', sec >= 0.9 && sec <= 1.05, true);
+  eq('はじめは Lv6 まで・神の忍は出ない', [[1, 2, 3, 4, 5, 6, 7, 8].filter(save.levelOpen), ids().includes('shin'), ids().length], [[1, 2, 3, 4, 5, 6], false, 13]);
+  const total0 = save.collectionCount().total;
+  save.recordCpuMatch(6, false);
+  eq('Lv6 に負けても出ない', [save.levelOpen(7), ids().includes('shin')], [false, false]);
+  eq('Lv6 に勝つと龍', save.recordCpuMatch(6, true).reward, { type: 'ninja', id: 'ryu' });
+  eq('Lv7 と神の忍が出てくる（まだ仲間ではない）', [save.levelOpen(7), ids().includes('shin'), save.hasNinja('shin'), save.collectionCount().total - total0], [true, true, false, 1]);
+  save.recordCpuMatch(7, false);
+  eq('Lv7 に負けても仲間にならない', save.hasNinja('shin'), false);
+  eq('Lv7 に勝つと神の忍', [save.recordCpuMatch(7, true).reward, save.hasNinja('shin')], [{ type: 'ninja', id: 'shin' }, true]);
+  eq('2回目は見た目のごほうび', save.recordCpuMatch(7, true).reward.type, 'item');
+  eq('神速＝先読み＋短縮', [PREVIEW_JUTSU.has('shinsoku'), SHORTEN_JUTSU.has('shinsoku'), PREVIEW_JUTSU.has('tanshuku'), SHORTEN_JUTSU.has('sakiyomi')], [true, true, false, false]);
+  // かくれ忍者をうて！の敵と運試しの術には出ない（部屋のみんなで同じならび）
+  const picks = new Set();
+  for (let i = 0; i < 400; i++) picks.add(undameshiPick(0, 3, () => i / 400));
+  eq('かくし忍者は敵・運試しに出ない', [PUBLIC_NINJAS.length, PUBLIC_NINJAS.some((n) => n.secret), picks.has('shinsoku'), picks.size], [13, false, false, 13]);
+}
+
+console.log(fail ? `NG ${fail}件` : 'OK（忍者14人・点数・式神・仲間になる条件・化かしと大波・かくしレベル）');
 process.exit(fail ? 1 : 0);

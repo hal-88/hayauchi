@@ -482,10 +482,12 @@ function playInazuma(el, go) {
 
 // ---------- CPUと決闘 ----------
 
+const IZ_LEVELS = CPU_LEVELS.slice(0, IZ_CPU_MS.length); // イナズマ決戦は Lv6 まで（Lv7 かみ は「CPUとたいせん」だけ）
+
 function loadLevel() {
   try {
     const lv = JSON.parse(localStorage.getItem(SETUP_KEY) || '{}').level;
-    return CPU_LEVELS[lv - 1] ? lv : 2;
+    return IZ_LEVELS[lv - 1] ? lv : 2;
   } catch {
     return 2;
   }
@@ -502,7 +504,7 @@ function saveLevel(level) {
 function showDuelSetup(el, go) {
   let level = loadLevel();
   const foes = {}; // 相手の忍者（Lv1 は毎回ランダム）
-  for (const L of CPU_LEVELS) foes[L.level] = cpuNinjaFor(L.level);
+  for (const L of IZ_LEVELS) foes[L.level] = cpuNinjaFor(L.level);
   el.innerHTML = `
     <section class="setup panel-page iz-setup" data-nav="own">
       <h2>イナズマ決戦：CPUと決闘</h2>
@@ -510,7 +512,7 @@ function showDuelSetup(el, go) {
       <div class="setup-block">
         <div class="setup-label">CPUのつよさ <span><kbd>←</kbd><kbd>→</kbd></span></div>
         <div class="levels">
-          ${CPU_LEVELS.map(
+          ${IZ_LEVELS.map(
             (L) => `
             <button type="button" class="level ${L.level >= 6 ? 'legend' : ''}" data-level="${L.level}">
               ${ninjaSvg(foes[L.level].id, { cls: 'foe' })}
@@ -551,8 +553,8 @@ function showDuelSetup(el, go) {
   el.querySelector('[data-act="back"]').addEventListener('click', () => go(showInazuma));
   const onKey = (e) => {
     if (e.key === 'ArrowLeft') level = Math.max(1, level - 1);
-    else if (e.key === 'ArrowRight') level = Math.min(CPU_LEVELS.length, level + 1);
-    else if (/^[1-9]$/.test(e.key) && CPU_LEVELS[+e.key - 1]) level = +e.key;
+    else if (e.key === 'ArrowRight') level = Math.min(IZ_LEVELS.length, level + 1);
+    else if (/^[1-9]$/.test(e.key) && IZ_LEVELS[+e.key - 1]) level = +e.key;
     else if (e.key === 'Enter') {
       e.preventDefault();
       return start();

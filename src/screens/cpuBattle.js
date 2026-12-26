@@ -9,7 +9,7 @@ import { JUTSU_RULES, jutsuOf, jutsuName, canUseJutsu, shortenKana } from '../lo
 import { NJ_RULES, PASSIVE_RULES, NJ_PASSIVE, canUseNinjutsu, shoryakuKana, gozaruWord, joushaWord, extendWord, undameshiPick, ninjaJutsuLimit, kishikaiseiKana, rengekiKana, autoAfterHit, wordForAll, winPoints, tamagoHelps, tamagoNote, TAMAGO_KINDS } from '../logic/ninjutsuRules.js';
 import { effectiveActs, resolveHits, lastOthersAct, kaeriuchiAct, JAMA } from '../logic/clash.js';
 import { getNinjutsu } from '../data/ninjutsu.js';
-import { getNinja, cpuNinjaFor, ninjaJutsuPoints, WALL_JUTSU } from '../data/ninjas.js';
+import { getNinja, cpuNinjaFor, ninjaJutsuPoints, WALL_JUTSU, PREVIEW_JUTSU, SHORTEN_JUTSU } from '../data/ninjas.js';
 import { getItem, kindLabel } from '../data/rewards.js';
 import { getProfile, getEquip, recordCpuMatch, equip, setProfile, getMyNinjutsu, getTamago } from '../progress/save.js';
 import { sfx } from '../audio/sfx.js';
@@ -221,11 +221,11 @@ export function showCpuBattle(el, go, { level, target, foe }) {
   // ---------- 忍者の術 ----------
   /** 自分にかかる忍者の術の効果（ふつうに使ったときも、運試しで出たときも） */
   function applyMyJutsu(id) {
-    if (id === 'tanshuku') {
+    if (SHORTEN_JUTSU.has(id)) {
       const s = shortenKana(myWord.kana);
       myWord = { ...myWord, kana: s.kana, cut: s.cut };
     }
-    if (id === 'sakiyomi') {
+    if (PREVIEW_JUTSU.has(id)) {
       timers.later(preview, Math.max(0, revealAt - JUTSU_RULES.previewMs - performance.now()));
     }
   }
@@ -450,7 +450,7 @@ export function showCpuBattle(el, go, { level, target, foe }) {
     // CPUが打つことば
     let cw = wordForAll(word, eff, WORDS, round); // 長巻物・あべこべはCPUも同じことば
     if (extraNext.cpu) cw = extendWord(cw);
-    if (roundJ.cpu === 'tanshuku') cw = { ...cw, kana: shortenKana(cw.kana).kana };
+    if (SHORTEN_JUTSU.has(roundJ.cpu)) cw = { ...cw, kana: shortenKana(cw.kana).kana };
     if (roundNj === 'jousha' && score.cpu >= score.me) cw = joushaWord(cw); // 盛者必衰：CPUが1位（同点もふくむ）なら2回つづけて
     if (roundNj === 'gozaru') cw = gozaruWord(cw);
     extraNext.me = false;
@@ -461,7 +461,7 @@ export function showCpuBattle(el, go, { level, target, foe }) {
     for (const a of res.reflected) delay += CPU_HIT_DELAY[a.id] || CPU_NJ_DELAY[a.id] || 0; // 鏡・返り討ちではね返した
     if (res.reflected.length) showJutsuBanner(card, me.name, jutsuOrNjName(res.reflected[0].by), true, `【${jutsuOrNjName(res.reflected[0].id)}】をはね返した！`);
     plan = planCpu(cpuRomaji, level, Math.random, {
-      reactScale: roundJ.cpu === 'sakiyomi' ? 0.25 : 1,
+      reactScale: PREVIEW_JUTSU.has(roundJ.cpu) ? 0.25 : 1,
       delay,
     });
     phase = 'typing';

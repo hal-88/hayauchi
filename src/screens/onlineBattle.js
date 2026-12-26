@@ -11,7 +11,7 @@ import { jutsuChipHtml, showJutsuBanner, blurFor, freezeFor, shockFor, akebonoFo
 import { NJ_RULES, NJ_PASSIVE, PASSIVE_RULES, canUseNinjutsu, shoryakuKana, gozaruWord, joushaWord, extendWord, undameshiPick, kagenuiTargets, fakeWordFor, ninjaJutsuLimit, rengekiKana, kishikaiseiKana, autoAfterHit, wordForAll, winPoints, doumeiMateFor, tamagoHelps, tamagoNote, TAMAGO_KINDS, isGate, addGate, gateKey } from '../logic/ninjutsuRules.js';
 import { effectiveActs, resolveHits, passivesOn, lastOthersAct, firstKaeriuchi, roundsOf, actsOfRound, goalOf, doumeiMates } from '../logic/clash.js';
 import { getNinjutsu } from '../data/ninjutsu.js';
-import { WALL_JUTSU, ninjaJutsuPoints } from '../data/ninjas.js';
+import { WALL_JUTSU, PREVIEW_JUTSU, SHORTEN_JUTSU, ninjaJutsuPoints } from '../data/ninjas.js';
 import { pickWords, WORDS } from '../data/words.js';
 import { ONLINE } from '../online/config.js';
 import {
@@ -403,7 +403,7 @@ export function showOnlineBattle(el, go, { code }) {
     if (hitIds.has('jousha')) w = joushaWord(w); // 盛者必衰：2回つづけて
     if (myIds.has('shura')) w = joushaWord(w); // 修羅：自分から2回つづけて
     if (hitIds.has('gozaru')) w = gozaruWord(w); // ござる
-    if (myIds.has('tanshuku')) {
+    if ([...SHORTEN_JUTSU].some((id) => myIds.has(id))) {
       const s = shortenKana(w.kana);
       w = { ...w, kana: s.kana, cut: s.cut };
     }
@@ -671,7 +671,7 @@ export function showOnlineBattle(el, go, { code }) {
       flashCard(card);
       sfx.jutsu(mine);
     }
-    if (mine && rec.id === 'sakiyomi') scheduleSakiyomi();
+    if (mine && PREVIEW_JUTSU.has(rec.id)) scheduleSakiyomi();
     afterActChange();
   }
 
@@ -697,14 +697,14 @@ export function showOnlineBattle(el, go, { code }) {
       sfx.jutsu(mine);
     }
     if (mine) {
-      if (eid === 'sakiyomi') scheduleSakiyomi(); // 運試し・写し身で先読みが出た
+      if (PREVIEW_JUTSU.has(eid)) scheduleSakiyomi(); // 運試し・写し身で先読み（神速）が出た
     }
     afterActChange();
   }
 
   function scheduleSakiyomi() {
     roundTimers.later(() => {
-      if (myEffIds().has('sakiyomi')) preview(); // 刀狩り・封印で消えていなければ
+      if ([...PREVIEW_JUTSU].some((id) => myEffIds().has(id))) preview(); // 刀狩り・封印で消えていなければ
     }, Math.max(0, showAtCur - JUTSU_RULES.previewMs - db.now()));
   }
 

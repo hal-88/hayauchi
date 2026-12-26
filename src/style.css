@@ -3605,13 +3605,43 @@ svg.flip {
   background: linear-gradient(180deg, #3a2633, #5a2e36);
   box-shadow: 0 0 18px rgba(255, 138, 115, 0.6);
 }
+/* ---- CPU Lv7 かみ（Lv6 に勝つと出てくる。7まいならび） ---- */
+.levels.seven {
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 8px;
+}
+.level.god {
+  background: repeating-conic-gradient(from -5deg at 50% 34%, #fffbe6 0 10deg, #ffefb0 10deg 20deg);
+  border-color: #d9a514;
+}
+.level.god .lv,
+.level.god .lv-name {
+  color: #8a5a00;
+}
+.level.god .foe-name,
+.level.god .lv-sec {
+  color: #6b5320;
+}
+.level.god .stars {
+  color: #c08400;
+}
+.level.god .stars b {
+  color: #c8402f;
+  margin-left: 1px;
+}
+.level.god.on {
+  border-color: var(--shu);
+  background: repeating-conic-gradient(from -5deg at 50% 34%, #fff6cc 0 10deg, #ffe07a 10deg 20deg);
+  box-shadow: 0 0 0 3px #f0c23c;
+}
 @media (max-width: 760px) {
-  .levels {
+  .levels,
+  .levels.seven {
     grid-template-columns: repeat(3, 1fr);
   }
 }
 
-/* ---- 忍者えらび：5×3（13人） ---- */
+/* ---- 忍者えらび：5×3（13人＋かくし忍者1人） ---- */
 .ninja-grid {
   grid-template-columns: repeat(5, minmax(0, 1fr));
   grid-template-rows: repeat(3, minmax(0, 1fr));

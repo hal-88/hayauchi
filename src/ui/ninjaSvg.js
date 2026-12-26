@@ -37,6 +37,8 @@ function symbol(kind, c) {
       return `<path d="M51.8 44.6 q1.6-10.4 8.4-10.4 q5.4.2 5.2 4.2 q-.6 3-3.6 2.2 q-2-.9-.8-2.6" fill="none" stroke="${c}" stroke-width="2.1" stroke-linecap="round"/><path d="M57 44.8 q2.6-2 5.2 0 q2.4 1.2 5-.6" fill="none" stroke="${c}" stroke-width="1.8" stroke-linecap="round"/>`;
     case 'paper': // 紙の人形
       return `<circle cx="60" cy="34.8" r="2.5" fill="${c}"/><path d="M53 38 h14 v3 h-4.4 l1.8 4.6 h-8.8 l1.8-4.6 h-4.4z" fill="${c}"/>`;
+    case 'torii': // 鳥居
+      return `<g fill="none" stroke="${c}" stroke-linecap="round"><path d="M52.6 35.4 q7.4 -2.6 14.8 0" stroke-width="2.5"/><path d="M54.6 39 h10.8" stroke-width="1.9"/><path d="M56.7 36 v9.8 M63.3 36 v9.8" stroke-width="2.1"/></g>`;
     default:
       return '';
   }
@@ -69,6 +71,15 @@ function deco(kind, body, accent) {
     }
     case 'paper': // そばにうかぶ小さい式神
       return { back: '', front: `<g transform="translate(13 74) rotate(-10) scale(1.05)">${SHIKIGAMI_PATH}</g>` };
+    case 'god': { // うしろに後光の輪（玉つき）、足もとに雲
+      const beads = [0, 45, 135, 180, 225, 270, 315]
+        .map((a) => `<circle cx="${(60 + Math.cos((a * Math.PI) / 180) * 46).toFixed(1)}" cy="${(53 + Math.sin((a * Math.PI) / 180) * 46).toFixed(1)}" r="4.2" fill="#fff8dc" stroke="${accent}" stroke-width="2"/>`)
+        .join('');
+      return {
+        back: `<circle cx="60" cy="53" r="46" fill="#fff3c4" stroke="${accent}" stroke-width="4"/>${beads}`,
+        front: `<path d="M27 148 a7 7 0 0 1 -.5 -13.9 a9 9 0 0 1 15.5 -2.6 a10.5 10.5 0 0 1 18 -1 a10.5 10.5 0 0 1 18 1 a9 9 0 0 1 15.5 2.6 a7 7 0 0 1 -.5 13.9z" fill="#fff" stroke="#c9bfa3" stroke-width="1.5" stroke-linejoin="round"/><path d="M38 142.5 q4 -4.4 8 0 M57 143.5 q4 -4.4 8 0 M75 142 q3.6 -4 7.2 0" fill="none" stroke="#d6ccb2" stroke-width="1.6" stroke-linecap="round"/>`,
+      };
+    }
     default:
       return { back: '', front: '' };
   }
@@ -99,6 +110,8 @@ function eyes(kind) {
       return `<path d="M43 57.4 h10.4 a5.2 5.2 0 0 1 -10.4 0z M66.6 57.4 h10.4 a5.2 5.2 0 0 1 -10.4 0z" fill="${INK}"/><path d="M41.4 57 h13.4 M65.2 57 h13.4" stroke="${INK}" stroke-width="2.4" stroke-linecap="round"/><circle cx="49.6" cy="59.4" r="1.2" fill="#fff"/><circle cx="73.2" cy="59.4" r="1.2" fill="#fff"/>`;
     case 'dot': // 小さい点の目
       return `<circle cx="49" cy="59.5" r="2.7" fill="${INK}"/><circle cx="71" cy="59.5" r="2.7" fill="${INK}"/><path d="M46 53 h5 M69 53 h5" stroke="${INK}" stroke-width="1.6" stroke-linecap="round" opacity=".55"/>`;
+    case 'god': // 金色の目。上のまぶたが まっすぐ
+      return `<path d="M42.6 57.4 h11.2 a5.6 5.6 0 0 1 -11.2 0z M66.2 57.4 h11.2 a5.6 5.6 0 0 1 -11.2 0z" fill="#f0b400"/><circle cx="48.2" cy="59.3" r="2.2" fill="${INK}"/><circle cx="71.8" cy="59.3" r="2.2" fill="${INK}"/><path d="M41 57 h14.4 M64.6 57 h14.4" stroke="${INK}" stroke-width="2.6" stroke-linecap="round"/>`;
     default: // round
       return `<circle cx="48" cy="59" r="4.6" fill="${INK}"/><circle cx="72" cy="59" r="4.6" fill="${INK}"/>${hl(47)}${hl(71)}`;
   }

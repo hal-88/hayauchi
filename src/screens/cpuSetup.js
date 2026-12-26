@@ -1,11 +1,11 @@
-// CPU戦の準備：レベル（1〜6）と先取点（5/10）をえらぶ
+// CPU戦の準備：レベル（1〜6。Lv6に勝つと Lv7 かみ が出てくる）と先取点（5/10）をえらぶ
 import { CPU_LEVELS, averageSeconds } from '../logic/cpu.js';
 import { toRomaji } from '../logic/romaji.js';
 import { WORDS } from '../data/words.js';
 import { showTitle } from './title.js';
 import { showCpuBattle } from './cpuBattle.js';
 import { NINJAS, cpuNinjaFor } from '../data/ninjas.js';
-import { hasNinja, cpuWins } from '../progress/save.js';
+import { hasNinja, cpuWins, levelOpen } from '../progress/save.js';
 import { ninjaSvg } from '../ui/ninjaSvg.js';
 import { esc } from '../ui/typing.js';
 
@@ -15,7 +15,7 @@ const TARGETS = [5, 10];
 function load() {
   try {
     const s = JSON.parse(localStorage.getItem(KEY) || '{}');
-    return { level: CPU_LEVELS[s.level - 1] ? s.level : 2, target: TARGETS.includes(s.target) ? s.target : 5 };
+    return { level: levelOpen(s.level) ? s.level : 2, target: TARGETS.includes(s.target) ? s.target : 5 };
   } catch {
     return { level: 2, target: 5 };
   }
@@ -42,25 +42,29 @@ function unlockBadge(level) {
 export function showCpuSetup(el, go, preset) {
   const s = { ...load(), ...(preset || {}) };
   const AVG = avgLen();
+  const LV = CPU_LEVELS.filter((L) => levelOpen(L.level)); // かくしレベル（Lv7 かみ）は、Lv6に勝つまで出さない
+  if (!LV[s.level - 1]) s.level = 2;
   // 相手の忍者（Lv1 は毎回ランダム）
   const foes = {};
-  for (const L of CPU_LEVELS) foes[L.level] = cpuNinjaFor(L.level);
+  for (const L of LV) foes[L.level] = cpuNinjaFor(L.level);
+  const kind = (lv) => (lv >= 7 ? 'god' : lv >= 6 ? 'legend' : '');
+  const stars = (lv) => (lv >= 6 ? `★★★★★<b>${'+'.repeat(lv - 5)}</b>` : `${'★'.repeat(lv)}${'☆'.repeat(5 - lv)}`);
 
   el.innerHTML = `
     <section class="setup panel-page" data-nav="own">
       <h2>CPUとたいせん</h2>
       <div class="setup-block">
         <div class="setup-label">CPUのつよさ <span><kbd>←</kbd><kbd>→</kbd></span></div>
-        <div class="levels">
-          ${CPU_LEVELS.map(
+        <div class="levels ${LV.length > 6 ? 'seven' : ''}">
+          ${LV.map(
             (L) => `
-            <button type="button" class="level ${L.level >= 6 ? 'legend' : ''}" data-level="${L.level}">
+            <button type="button" class="level ${kind(L.level)}" data-level="${L.level}">
               ${ninjaSvg(foes[L.level].id, { cls: 'foe' })}
               ${unlockBadge(L.level)}
               <span class="lv">Lv${L.level}</span>
               <span class="foe-name">${esc(foes[L.level].name)}</span>
               <span class="lv-name">${L.name}</span>
-              <span class="stars">${L.level >= 6 ? '★★★★★<b>+</b>' : `${'★'.repeat(L.level)}${'☆'.repeat(5 - L.level)}`}</span>
+              <span class="stars">${stars(L.level)}</span>
               <span class="lv-sec">1問 約${averageSeconds(L.level, AVG).toFixed(1)}秒</span>
             </button>`
           ).join('')}
@@ -107,9 +111,9 @@ export function showCpuSetup(el, go, preset) {
 
   const onKey = (e) => {
     if (e.key === 'ArrowLeft') s.level = Math.max(1, s.level - 1);
-    else if (e.key === 'ArrowRight') s.level = Math.min(CPU_LEVELS.length, s.level + 1);
+    else if (e.key === 'ArrowRight') s.level = Math.min(LV.length, s.level + 1);
     else if (e.key === 'ArrowUp' || e.key === 'ArrowDown') s.target = s.target === 5 ? 10 : 5;
-    else if (/^[1-9]$/.test(e.key) && CPU_LEVELS[+e.key - 1]) s.level = +e.key;
+    else if (/^[1-9]$/.test(e.key) && LV[+e.key - 1]) s.level = +e.key;
     else if (e.key === 'Enter') return e.preventDefault(), start();
     else if (e.key === 'Escape') return go(showTitle);
     else return;

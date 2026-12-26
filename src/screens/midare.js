@@ -3,7 +3,7 @@
 // どの敵をねらうかは 1キー目で決まる（画面の敵は「最初のキー」がかぶらないように出す）
 import { RomajiMatcher } from '../logic/romaji.js';
 import { pickWord2 } from '../data/words2.js';
-import { NINJAS } from '../data/ninjas.js';
+import { PUBLIC_NINJAS as NINJAS } from '../data/ninjas.js'; // かくし忍者（神の忍）は敵に出さない。部屋のみんなで同じならびにする
 import { sfx } from '../audio/sfx.js';
 import { getEquip, getProfile, getSave, recordMidare, grantNinjutsu, hasNinjutsu, setNinjutsu } from '../progress/save.js';
 import { getNinjutsu } from '../data/ninjutsu.js';
