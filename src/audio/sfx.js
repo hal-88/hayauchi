@@ -159,6 +159,16 @@ export const sfx = {
     noise({ dur: 0.14, gain: 0.32, freq: 5200, freqEnd: 1300, q: 2 });
   },
   /** 手裏剣が刺さる「カッ」 */
+  // 大岩が落ちる・門がしまる
+  boom() {
+    noise({ dur: 0.22, gain: 0.45, freq: 420, freqEnd: 90, q: 0.8 });
+    tone({ freq: 120, freqEnd: 42, dur: 0.28, type: 'triangle', gain: 0.4 });
+  },
+  // 大岩がわれる・門があく
+  crumble() {
+    noise({ dur: 0.26, gain: 0.4, freq: 1700, freqEnd: 260, q: 0.9 });
+    tone({ freq: 200, freqEnd: 70, dur: 0.16, type: 'triangle', gain: 0.25 });
+  },
   thunk() {
     noise({ dur: 0.05, gain: 0.35, freq: 3200, q: 3 });
     tone({ freq: 240, freqEnd: 120, dur: 0.09, type: 'triangle', gain: 0.25 });

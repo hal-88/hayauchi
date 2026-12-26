@@ -38,3 +38,37 @@ export const NEKO_SVG = `<svg viewBox="0 0 220 130" aria-hidden="true">
   <circle cx="164" cy="42" r="7" fill="#f5d95a"/><circle cx="190" cy="42" r="7" fill="#f5d95a"/><ellipse cx="166" cy="42" rx="2.500" ry="5.500" fill="#1d1d2b"/><ellipse cx="192" cy="42" rx="2.500" ry="5.500" fill="#1d1d2b"/>
   <path d="M174 53 h7 l-3.500 4z" fill="#e79a9a"/><path d="M142 50 l14 3 M142 58 l14 -1 M212 50 l-14 3 M212 58 l-14 -1" stroke="#cfc9dc" stroke-width="1.500" stroke-linecap="round"/>
 </svg>`;
+
+/** 大岩（巻物いっぱいに広げて使う）。ひびは たたいた数だけ見える（.scroll 側の data-hit） */
+export const ROCK_SVG = `<svg viewBox="0 0 600 260" preserveAspectRatio="none" aria-hidden="true">
+  <path d="M26 256 L4 196 L18 118 L66 54 L148 18 L252 4 L362 8 L464 26 L542 72 L590 138 L597 208 L570 256z" fill="#85808f"/>
+  <path d="M66 54 L148 18 L252 4 L300 52 L182 88 L92 116z" fill="#b1acba"/><path d="M252 4 L362 8 L464 26 L424 78 L300 52z" fill="#a19cac"/>
+  <path d="M464 26 L542 72 L590 138 L506 146 L424 78z" fill="#8f8a99"/><path d="M26 256 L4 196 L18 118 L66 54 L92 116 L74 200z" fill="#97929f"/>
+  <path d="M570 256 L597 208 L590 138 L506 146 L532 212z" fill="#6a6574"/><path d="M26 256 L74 200 L210 226 L380 222 L532 212 L570 256z" fill="#5f5a69"/>
+  <path d="M66 54 L148 18 L206 10 Q196 30 168 32 Q150 50 124 46 Q104 66 80 62z" fill="#6f8b4c"/><path d="M464 26 L528 64 Q508 70 494 56 Q474 56 464 26z" fill="#6f8b4c"/>
+  <path d="M26 256 L4 196 L18 118 L66 54 L148 18 L252 4 L362 8 L464 26 L542 72 L590 138 L597 208 L570 256z" fill="none" stroke="#2f2b3a" stroke-width="5" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+  <g fill="none" stroke="#2f2b3a" stroke-width="4" stroke-linejoin="bevel" stroke-linecap="round">
+    <path class="ck" d="M312 5 L290 40 L306 66"/><path class="ck" d="M300 256 L312 226 L286 196"/><path class="ck" d="M290 40 L226 62 L196 48 L150 74"/>
+    <path class="ck" d="M312 226 L384 214 L420 236 L470 224"/><path class="ck" d="M306 66 L372 92 L410 74 L468 98 L520 92"/><path class="ck" d="M286 196 L214 190 L170 212 L96 196"/>
+    <path class="ck" d="M306 66 L276 104 L318 150 L286 196"/>
+  </g>
+</svg>`;
+
+/** 仁王さまの顔。open＝口をあけた阿形（あぎょう）／とじた吽形（うんぎょう） */
+export function nioSvg(open) {
+  const skin = open ? '#d96a45' : '#5a9a8d';
+  const dark = open ? '#a5432a' : '#34665d';
+  const mouth = open
+    ? '<path d="M42 110 Q70 101 98 110 Q97 137 70 138 Q43 137 42 110z" fill="#46121a"/><path d="M48 110 Q70 104 92 110 L89 117 Q70 112 51 117z" fill="#fff"/><path d="M56 131 Q70 119 84 131 Q70 138 56 131z" fill="#e58674"/>'
+    : `<path d="M44 124 Q56 112 70 116 Q84 112 96 124" fill="none" stroke="#231d24" stroke-width="6" stroke-linecap="round"/><path d="M58 132 Q70 127 82 132" fill="none" stroke="${dark}" stroke-width="4" stroke-linecap="round"/>`;
+  return `<svg viewBox="0 0 140 150" aria-hidden="true">
+  <path d="M54 22 Q48 2 70 1 Q92 2 86 22z M20 66 Q14 18 70 16 Q126 18 120 66z" fill="#231d24"/><path d="M56 20 h28 v6 h-28z" fill="#e2b144"/>
+  <ellipse cx="17" cy="82" rx="9" ry="16" fill="${skin}"/><ellipse cx="123" cy="82" rx="9" ry="16" fill="${skin}"/>
+  <path d="M23 60 Q24 36 70 36 Q116 36 117 60 L115 98 Q108 145 70 147 Q32 145 25 98z" fill="${skin}"/>
+  <path d="M21 52 Q70 32 119 52 L119 63 Q70 43 21 63z" fill="#e2b144"/><circle cx="70" cy="45" r="7" fill="#c8402c"/>
+  <path d="M30 72 Q46 60 65 82 L61 89 Q46 74 32 82z M110 72 Q94 60 75 82 L79 89 Q94 74 108 82z" fill="#231d24"/>
+  <ellipse cx="48" cy="92" rx="13" ry="9" fill="#fff"/><ellipse cx="92" cy="92" rx="13" ry="9" fill="#fff"/><circle cx="51" cy="92" r="5" fill="#231d24"/><circle cx="89" cy="92" r="5" fill="#231d24"/>
+  <path d="M63 88 Q54 105 62 108 Q70 112 78 108 Q86 105 77 88z" fill="${dark}"/><path d="M32 106 Q38 116 35 126 M108 106 Q102 116 105 126" fill="none" stroke="${dark}" stroke-width="4" stroke-linecap="round"/>
+  ${mouth}
+</svg>`;
+}

@@ -20,6 +20,11 @@ export const NJ_RULES = {
   kakurenboMs: 4000, // かくれんぼ：相手ぜんいんの ことばが 4秒間 出たり かくれたり（出かくれの間かくは style.css の @keyframes kakurenbo）
   nekoMs: 2600, // 忍びネコ：ネコが横切り終わるまで（動きは style.css の nekoWalk）
   nozokiMs: 3000, // のぞき穴：つぎに打つ2文字しか見えない時間
+  ooiwaKeys: 8, // 大岩：こわすまでに たたく回数（どのキーでもよい）
+  aunKeys: 'un', // 阿吽：門をあけることば（「うん」）
+  gateGraceMs: 600, // 大岩・阿吽：あいたすぐあとは、いきおいで打ちすぎたキーを ミスにしない
+  aunExtraMs: 250, // 阿吽：「unn」と打つ子もいるので、あいてからこの時間の n は1回だけ すてる
+  gateLateMs: 1500, // 大岩・阿吽：おくれて届いたとき、開いてからこの時間をすぎていたら かけない
   shuraPts: 3, // 修羅：取れたときの点
   nagamakiPts: 2, // 長巻物：取った人の点
   nagamakiMaxKana: 7, // 長巻物：つなげることばは、この文字数まで
@@ -31,7 +36,7 @@ export const NJ_RULES = {
 export const NJ_READY = new Set([
   'shunsoku', 'suketto', 'yokoku', 'shoryaku', 'nidan', 'kakushidama', 'todome', 'iai', 'shura',
   'kekkai', 'kagami', 'aiuchi',
-  'kemuridama', 'makibishi', 'yurashi', 'bunshin', 'sakasa', 'shuriken', 'kagenui', 'gozaru', 'jousha', 'inazuma', 'akebono', 'kakurenbo', 'shinobineko', 'nozokiana',
+  'kemuridama', 'makibishi', 'yurashi', 'bunshin', 'sakasa', 'shuriken', 'kagenui', 'gozaru', 'jousha', 'inazuma', 'akebono', 'kakurenbo', 'shinobineko', 'nozokiana', 'ooiwa', 'aun',
   'abekobe', 'nagamaki', 'enchou', 'doumei',
   'konoha', 'undameshi', 'shinobiashi', 'fuin', 'utsushimi', 'katanagari',
 ]);
@@ -75,7 +80,31 @@ export function rengekiKana(kana) {
 }
 
 // 相手の画面・打ち方にかかる忍術（じゃま）
-export const NJ_ATTACK = new Set(['kemuridama', 'makibishi', 'yurashi', 'bunshin', 'sakasa', 'gozaru', 'inazuma', 'akebono', 'kakurenbo', 'shinobineko', 'nozokiana']);
+export const NJ_ATTACK = new Set(['kemuridama', 'makibishi', 'yurashi', 'bunshin', 'sakasa', 'gozaru', 'inazuma', 'akebono', 'kakurenbo', 'shinobineko', 'nozokiana', 'ooiwa', 'aun']);
+
+// ---------- 大岩・阿吽：巻物をふさぐ「じゃま物」。あけるまで問題を打てない ----------
+const GATES = ['ooiwa', 'aun']; // 2つ重なったら、この順にかたづける（大岩が手前）
+export const isGate = (id) => GATES.includes(id);
+
+/** じゃま物を1つ足した、新しい列を返す */
+export function addGate(gates, id) {
+  const g = id === 'ooiwa' ? { id, left: NJ_RULES.ooiwaKeys } : { id, typed: '' };
+  return [...gates, g].sort((a, b) => GATES.indexOf(a.id) - GATES.indexOf(b.id));
+}
+
+/**
+ * いちばん手前のじゃま物に、キーを1つ打つ（あいたら列から取りのぞく）
+ * @returns {'hit'|'open'|'miss'} hit＝進んだ／open＝あいた／miss＝ちがうキー（何も進まない）
+ */
+export function gateKey(gates, char) {
+  const g = gates[0];
+  if (g.id === 'ooiwa') g.left--;
+  else if (char.toLowerCase() === NJ_RULES.aunKeys[g.typed.length]) g.typed += char.toLowerCase();
+  else return 'miss';
+  if (g.id === 'ooiwa' ? g.left > 0 : g.typed.length < NJ_RULES.aunKeys.length) return 'hit';
+  gates.shift();
+  return 'open';
+}
 
 /**
  * いまその忍術を発動できるか

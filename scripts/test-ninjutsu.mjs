@@ -1,9 +1,9 @@
-// 2026-12-26 に足した忍術12個のテスト：node scripts/test-ninjutsu.mjs
+// 2026-12-26 に足した忍術14個のテスト：node scripts/test-ninjutsu.mjs
 import { readFileSync, readdirSync } from 'node:fs';
 import { effectiveActs, resolveHits, firstKaeriuchi, kaeriuchiAct, goalOf, doumeiMates } from '../src/logic/clash.js';
 import {
   autoAfterHit, abekobeWord, nagamakiWord, wordForAll, winPoints, doumeiMateFor, canUseNinjutsu,
-  growTamago, tamagoNote, tamagoHelps, rengekiKana, extendWord, joushaWord, NJ_RULES, NJ_READY, NJ_PASSIVE, TAMAGO_KINDS,
+  growTamago, tamagoNote, tamagoHelps, rengekiKana, extendWord, joushaWord, NJ_RULES, NJ_READY, NJ_PASSIVE, TAMAGO_KINDS, isGate, addGate, gateKey,
 } from '../src/logic/ninjutsuRules.js';
 import { NINJUTSU } from '../src/data/ninjutsu.js';
 import { RomajiMatcher, toRomaji } from '../src/logic/romaji.js';
@@ -138,6 +138,35 @@ eq('番号（id）がかぶっていない', new Set(NINJUTSU.map((j) => j.id)).
   eq('同盟：つぎの問題にはのこらない', s({ r1: { nj }, r2: { winner: { uid: 'A', pts: 1 } } }), { A: 1, B: 0, C: 0 });
 }
 
+// ---------- 大岩・阿吽（あけるまで打てない） ----------
+{
+  const keys = (gates, s) => [...s].map((c) => gateKey(gates, c));
+  let g = addGate([], 'ooiwa');
+  eq('大岩：どのキーでも8回でこわれる', [keys(g, 'aaZ-qkk').join(), gateKey(g, 'a'), g.length], ['hit,hit,hit,hit,hit,hit,hit', 'open', 0]);
+  g = addGate([], 'aun');
+  eq('阿吽：ちがうキーでは進まない', [keys(g, 'naux').join(), g[0].typed], ['miss,miss,hit,miss', 'u']);
+  eq('阿吽：つづきから打てばあく', [gateKey(g, 'N'), g.length], ['open', 0]); // 大文字でもよい
+  g = addGate(addGate([], 'aun'), 'ooiwa');
+  eq('2つ重なったら大岩が先', g.map((x) => x.id), ['ooiwa', 'aun']);
+  eq('岩をこわしてから門', [keys(g, 'uuuuuuuu').at(-1), g[0].id, g[0].typed, keys(g, 'un').join()], ['open', 'aun', '', 'hit,open']);
+  g = addGate([], 'aun');
+  gateKey(g, 'u');
+  eq('門のとちゅうに岩がおくれて来ても、打てた分はのこる', addGate(g, 'ooiwa').map((x) => x.typed ?? x.left), [8, 'u']);
+  eq('じゃま物は2つだけ', NINJUTSU.filter((j) => isGate(j.id)).map((j) => j.id), ['ooiwa', 'aun']);
+  for (const id of ['ooiwa', 'aun']) {
+    const e = eff(act('A', id, 100));
+    const hit = (me, ev, passives = [], back = null) =>
+      resolveHits(me, ev, { targetsOf: all, myPassives: new Set(passives), migawariLeft: true, kaeshiOf: (u) => (u === 'B' ? back : null) });
+    eq(`${id}：相手ぜんいんにかかる・自分にはかからない`, [ids(hit('B', e).hits), ids(hit('C', e).hits), ids(hit('A', e).hits)], [[`A:${id}`], [`A:${id}`], []]);
+    eq(`${id}：身代わりで消せる`, ids(hit('B', e, ['migawari']).hits), []);
+    eq(`${id}：心眼はきかない（見えなくする術ではないから）`, ids(hit('B', e, ['shingan']).hits), [`A:${id}`]);
+    eq(`${id}：結界でふせげる`, ids(hit('B', eff(act('B', 'kekkai', 50), act('A', id, 100))).hits), []);
+    eq(`${id}：鏡で使った人にかえる`, ids(hit('A', eff(act('B', 'kagami', 50), act('A', id, 100))).hits), [`A:${id}`]);
+    eq(`${id}：返り討ちで使った人にかえる`, ids(hit('A', e, [], kaeriuchiAct('B', e, all)).hits), [`A:${id}`]);
+  }
+  eq('じゃま術は16個（えらぶ画面の8マス×2段）', NINJUTSU.filter((j) => j.cat === 'jama').length, 16);
+}
+
 // 画面のコードが呼んでいる音が、ぜんぶ sfx.js にあるか（ない名前を呼ぶと、その場で打てなくなる）
 {
   const read = (p) => readFileSync(new URL(`../src/${p}`, import.meta.url), 'utf8');
@@ -148,5 +177,5 @@ eq('番号（id）がかぶっていない', new Set(NINJUTSU.map((j) => j.id)).
   eq('ない音を呼んでいない', [has.size > 10, missing], [true, []]);
 }
 
-console.log(fail === 0 ? `OK（忍術${NINJUTSU.length}個・追加した12個のルール）` : `${fail} 件 NG`);
+console.log(fail === 0 ? `OK（忍術${NINJUTSU.length}個・追加した14個のルール）` : `${fail} 件 NG`);
 process.exit(fail ? 1 : 0);

@@ -7,8 +7,8 @@
 // ・術どうしがぶつかったら先に押したほうが優先（clash.js）。効き目は巻物が開く直前（lock）に、全員の記録からまとめて決める
 import { RomajiMatcher } from '../logic/romaji.js';
 import { JUTSU_RULES, jutsuOf, jutsuName, canUseJutsu, shortenKana, leaderToSteal } from '../logic/jutsu.js';
-import { jutsuChipHtml, showJutsuBanner, blurFor, freezeFor, shockFor, akebonoFor, kakurenboFor, hideKana, jutsuHintHtml, drawJutsuHint, nudgeHint, flashCard, smokeFor, wobbleFor, flipFor, showFake, keyHelp, showYokoku, clearYokoku, bakashiFor, waveFor, showShikigami, hopShikigami, hideShikigami, slashFx, nekoFor, nozokiFor, showPet } from '../ui/jutsuUi.js';
-import { NJ_RULES, NJ_PASSIVE, PASSIVE_RULES, canUseNinjutsu, shoryakuKana, gozaruWord, joushaWord, extendWord, undameshiPick, kagenuiTargets, fakeWordFor, ninjaJutsuLimit, rengekiKana, kishikaiseiKana, autoAfterHit, wordForAll, winPoints, doumeiMateFor, tamagoHelps, tamagoNote, TAMAGO_KINDS } from '../logic/ninjutsuRules.js';
+import { jutsuChipHtml, showJutsuBanner, blurFor, freezeFor, shockFor, akebonoFor, kakurenboFor, hideKana, jutsuHintHtml, drawJutsuHint, nudgeHint, flashCard, smokeFor, wobbleFor, flipFor, showFake, keyHelp, showYokoku, clearYokoku, bakashiFor, waveFor, showShikigami, hopShikigami, hideShikigami, slashFx, nekoFor, nozokiFor, showPet, showGate, drawGate, openGate, shakeGate, hideGates } from '../ui/jutsuUi.js';
+import { NJ_RULES, NJ_PASSIVE, PASSIVE_RULES, canUseNinjutsu, shoryakuKana, gozaruWord, joushaWord, extendWord, undameshiPick, kagenuiTargets, fakeWordFor, ninjaJutsuLimit, rengekiKana, kishikaiseiKana, autoAfterHit, wordForAll, winPoints, doumeiMateFor, tamagoHelps, tamagoNote, TAMAGO_KINDS, isGate, addGate, gateKey } from '../logic/ninjutsuRules.js';
 import { effectiveActs, resolveHits, passivesOn, lastOthersAct, firstKaeriuchi, roundsOf, actsOfRound, goalOf, doumeiMates } from '../logic/clash.js';
 import { getNinjutsu } from '../data/ninjutsu.js';
 import { WALL_JUTSU, ninjaJutsuPoints } from '../data/ninjas.js';
@@ -110,6 +110,9 @@ export function showOnlineBattle(el, go, { code }) {
   let locked = false; // この問題の効き目を決めた
   const appliedHits = new Set(); // もうかけた じゃま術
   let myHitIds = new Set(); // 自分にかかった じゃま術
+  let gates = []; // 大岩・阿吽：巻物をふさいでいるもの（あけるまで問題を打てない）
+  let graceUntil = 0; // あけたすぐあと。この時刻までは、打ちすぎたキーをミスにしない
+  let extraNUntil = 0; // 阿吽をあけたすぐあとの、よけいな n をすてる時刻
   let makibishiHit = false; // まきびし：最初のミスだけ長く止まる
   let firstKey = true; // この問題で、自分がまだ1文字も打っていない（居合）
   const shownBack = new Set(); // 「はね返した！」を出した術
@@ -300,6 +303,7 @@ export function showOnlineBattle(el, go, { code }) {
     rengekiNow = false;
     revealDelay = 0;
     locked = false;
+    clearGates();
     makibishiHit = false;
     firstKey = true;
     shownBack.clear();
@@ -495,6 +499,11 @@ export function showOnlineBattle(el, go, { code }) {
       if (id === 'kakurenbo' && left(NJ_RULES.kakurenboMs) > 0) kakurenboFor(card, left(NJ_RULES.kakurenboMs), NJ_RULES.kakurenboMs);
       if (id === 'shinobineko' && left(NJ_RULES.nekoMs) > 0) nekoFor(card, left(NJ_RULES.nekoMs), NJ_RULES.nekoMs);
       if (id === 'nozokiana' && left(NJ_RULES.nozokiMs) > 0) nozokiFor(card, left(NJ_RULES.nozokiMs));
+      if (isGate(id) && left(NJ_RULES.gateLateMs) > 0 && !outThisRound) {
+        gates = addGate(gates, id);
+        showGate(card, gates.find((g) => g.id === id));
+        sfx.boom();
+      }
       if (id === 'kakuremi') hideKana(card, true);
       if (id === 'bakashi' && left(JUTSU_RULES.bakashiMs) > 0) bakashiFor(card, left(JUTSU_RULES.bakashiMs));
       if (id === 'oonami') waveLeft = true; // 3文字打ったところで流される（washAway）
@@ -579,7 +588,7 @@ export function showOnlineBattle(el, go, { code }) {
 
   /** 式神の術：紙の式神が うしろから1文字打つ */
   function shikigamiType() {
-    if (performance.now() < stopUntil) return;
+    if (performance.now() < stopUntil || gates.length) return;
     if (!matcher.typeTail()) return;
     sfx.type();
     hopShikigami(card);
@@ -780,6 +789,7 @@ export function showOnlineBattle(el, go, { code }) {
     card.classList.remove('peek');
     hideKana(card, false);
     hideShikigami(card);
+    clearGates();
     phase = 'roundEnd';
     stage.querySelector('.judging')?.remove();
     log.push({ text: word.text, uid: w.uid || null, ms: w.ms });
@@ -1177,6 +1187,12 @@ export function showOnlineBattle(el, go, { code }) {
       return;
     }
     const isX = (e.key === 'x' || e.key === 'X') && !e.ctrlKey && !e.metaKey && !e.altKey;
+    // 大岩は、大きいキー（スペース・エンター）でもこわせる
+    if (gates[0]?.id === 'ooiwa' && phase === 'typing' && (e.key === ' ' || e.key === 'Enter')) {
+      e.preventDefault();
+      if (!e.repeat && performance.now() >= stopUntil) hitGate(e.key);
+      return;
+    }
     if (e.key === ' ' || (isX && phase !== 'typing' && phase !== 'nidan')) {
       e.preventDefault();
       if (!e.repeat) tryMyJutsu();
@@ -1198,6 +1214,14 @@ export function showOnlineBattle(el, go, { code }) {
     e.preventDefault();
     if (outThisRound) return; // 真剣勝負：まちがえたので、この問題はもう打てない
     if (performance.now() < stopUntil) return; // ミスのあと・こおらせの間は打てない
+    if (gates.length) {
+      hitGate(k.char);
+      return;
+    }
+    if (k.char.toLowerCase() === 'n' && performance.now() < extraNUntil) {
+      extraNUntil = 0;
+      return;
+    }
     if (matcher.input(k.char)) {
       myKeys++;
       sfx.type();
@@ -1205,6 +1229,8 @@ export function showOnlineBattle(el, go, { code }) {
     } else if (k.char === 'x' || k.char === 'X') {
       // 術の X を巻物が開いてから押した（ここでは x を打てない）→ ミスにしないで、術の案内で知らせる
       nudgeHint(hintEl, 'カウントダウン中に');
+    } else if (performance.now() < graceUntil) {
+      // 大岩・阿吽をあけたいきおいで打ちすぎた → ミスにしない
     } else {
       myMiss++;
       roundMiss++;
@@ -1222,6 +1248,33 @@ export function showOnlineBattle(el, go, { code }) {
         stopUntil = Math.max(stopUntil, missStop(card, NJ_RULES.makibishiMs));
       }
     }
+  }
+
+  /** 大岩・阿吽に、キーを1つ打つ（問題のミスや打った数には入れない） */
+  function hitGate(char) {
+    const g = gates[0];
+    const r = gateKey(gates, char);
+    if (r === 'miss') {
+      sfx.thunk();
+      shakeGate(card, g);
+      return;
+    }
+    if (r === 'open') {
+      graceUntil = performance.now() + NJ_RULES.gateGraceMs;
+      if (g.id === 'aun') extraNUntil = performance.now() + NJ_RULES.aunExtraMs;
+      sfx.crumble();
+      openGate(card, g);
+      return;
+    }
+    sfx.thunk();
+    drawGate(card, g);
+  }
+
+  function clearGates() {
+    gates = [];
+    graceUntil = 0;
+    extraNUntil = 0;
+    hideGates(card);
   }
 
   /** 真剣勝負：まちがえたので、この問題はここまで */

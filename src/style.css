@@ -5563,6 +5563,184 @@ svg.flip {
 .scroll.nozoki .romaji .n2 {
   box-shadow: 0 -8px 0 var(--p), 0 6px 0 var(--p), 8px 0 0 var(--p), 8px -8px 0 var(--p), 8px 6px 0 var(--p);
 }
+/* 大岩・阿吽：巻物をふさぐ。あけるまで打てない */
+.gate {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  overflow: hidden;
+  pointer-events: none;
+}
+.gate.ooiwa {
+  inset: -16px -6px -10px;
+  z-index: 4; /* 2つ重なったら、岩が手前 */
+  animation: rockFall 0.24s cubic-bezier(0.6, 0, 1, 0.7) both;
+}
+.gate.ooiwa .half {
+  position: absolute;
+  inset: 0;
+  transition: transform 0.4s cubic-bezier(0.3, 0.6, 0.7, 1), opacity 0.4s ease-in;
+}
+/* まんなかのひび（ROCK_SVG の .ck）にそって、左右に分ける */
+.gate.ooiwa .half.l {
+  clip-path: polygon(0 0, 52% 0, 48.3% 15.4%, 51% 25.4%, 46% 40%, 53% 57.7%, 47.7% 75.4%, 52% 87%, 50% 100%, 0 100%);
+}
+.gate.ooiwa .half.r {
+  clip-path: polygon(100% 0, 51.8% 0, 48.1% 15.4%, 50.8% 25.4%, 45.8% 40%, 52.8% 57.7%, 47.5% 75.4%, 51.8% 87%, 49.8% 100%, 100% 100%);
+}
+.gate.ooiwa svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.gate.ooiwa .ck {
+  opacity: 0;
+}
+.gate.ooiwa .ck.on {
+  opacity: 1;
+}
+.gate.ooiwa.open .half.l {
+  transform: translate(-46%, 34%) rotate(-16deg);
+  opacity: 0;
+}
+.gate.ooiwa.open .half.r {
+  transform: translate(46%, 34%) rotate(16deg);
+  opacity: 0;
+}
+.gate.hit > :not(.gate-say) {
+  animation: gateHit 0.12s linear;
+}
+.gate-say {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  color: #fff;
+  font-weight: 900;
+  font-size: clamp(18px, 3.4vh, 26px);
+  line-height: 1.2;
+  -webkit-text-stroke: 6px #2f2b3a;
+  paint-order: stroke fill;
+}
+.gate-say b {
+  font-size: clamp(26px, 5.4vh, 42px);
+}
+.gate-say i {
+  font-style: normal;
+  font-size: 1.7em;
+  color: #ffd95a;
+}
+.gate.open .gate-say {
+  display: none;
+}
+.gate.aun .door {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 50.2%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding-bottom: 25%;
+  padding-bottom: clamp(56px, 14vh, 100px);
+  box-sizing: border-box;
+  border: solid #2b2026;
+  border-width: 8px 4px;
+  background: radial-gradient(circle, #e2b144 0 5px, transparent 5.5px) 0 0 / 44px 44px, repeating-linear-gradient(90deg, #7c2f22 0 3px, #a9432f 3px 60px);
+  transition: transform 0.4s cubic-bezier(0.5, 0, 0.8, 0.5);
+}
+.gate.aun .door.l {
+  left: 0;
+  animation: doorL 0.2s ease-in both;
+}
+.gate.aun .door.r {
+  right: 0;
+  animation: doorR 0.2s ease-in both;
+}
+.gate.aun .door svg {
+  height: 100%;
+  max-height: 170px;
+  filter: drop-shadow(0 4px 0 rgba(43, 32, 38, 0.55));
+}
+.gate.aun .door b {
+  font-size: clamp(34px, 7.4vh, 60px);
+  line-height: 1.1;
+  color: #fff;
+  -webkit-text-stroke: 7px #2b2026;
+  paint-order: stroke fill;
+}
+.gate.aun .door rt {
+  font-size: 0.34em;
+}
+.gate.aun .door .un {
+  visibility: hidden;
+}
+.gate.aun .gate-say {
+  inset: auto auto 7% 50%;
+  transform: translateX(-50%);
+  flex-direction: row;
+  gap: 14px;
+  padding: 5px 18px;
+  border: 3px solid #2b2026;
+  border-radius: 8px;
+  background: #fbf5e4;
+  color: var(--ink);
+  white-space: nowrap;
+  -webkit-text-stroke: 0;
+}
+.gate.aun .gate-say b {
+  font-size: clamp(18px, 3.6vh, 28px);
+}
+.gate.aun kbd {
+  display: inline-block;
+  min-width: 1.5em;
+  margin-left: 5px;
+  padding: 1px 4px;
+  border-radius: 6px;
+  border: 2px solid #2b2026;
+  background: #fff;
+  color: var(--ink);
+  font: inherit;
+  text-align: center;
+}
+.gate.aun kbd.next {
+  background: #ffd95a;
+}
+.gate.aun kbd.done {
+  background: #3b7a4a;
+  color: #fff;
+}
+.gate.aun.open .un {
+  visibility: visible;
+}
+.gate.aun.open .door {
+  animation: none;
+}
+.gate.aun.open .door.l {
+  transform: translateX(-101%);
+}
+.gate.aun.open .door.r {
+  transform: translateX(101%);
+}
+@keyframes rockFall {
+  from { transform: translateY(-150%) rotate(-3deg); }
+}
+@keyframes gateHit {
+  30% { transform: translate(-5px, 2px); }
+  70% { transform: translate(5px, -2px); }
+}
+@keyframes doorL {
+  from { transform: translateX(-101%); }
+}
+@keyframes doorR {
+  from { transform: translateX(101%); }
+}
 /* 口寄せのたまご */
 .pet {
   display: block;

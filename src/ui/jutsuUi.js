@@ -2,7 +2,8 @@
 import { getNinja, NINJAS } from '../data/ninjas.js';
 import { NINJUTSU } from '../data/ninjutsu.js';
 import { SHIKIGAMI_PATH } from './ninjaSvg.js';
-import { petSvg, NEKO_SVG } from './petSvg.js';
+import { petSvg, NEKO_SVG, ROCK_SVG, nioSvg } from './petSvg.js';
+import { NJ_RULES } from '../logic/ninjutsuRules.js';
 
 // 術の名前 → 効果（案内に出す）
 const DESC = new Map([
@@ -159,6 +160,59 @@ export function nekoFor(card, ms, full) {
 }
 /** のぞき穴：次に打つ2文字しか見えない */
 export const nozokiFor = (card, ms) => timedClass(card, 'nozoki', ms);
+
+// ---------- 大岩・阿吽：巻物をふさいで、あけるまで打てない（きまりは ninjutsuRules.js の addGate・gateKey） ----------
+const gateEl = (card, id) => card.querySelector(`.gate.${id}:not(.open)`);
+
+export function showGate(card, gate) {
+  const el = document.createElement('div');
+  el.className = `gate ${gate.id}`;
+  el.innerHTML =
+    gate.id === 'ooiwa'
+      ? `<div class="half l">${ROCK_SVG}</div><div class="half r">${ROCK_SVG}</div><p class="gate-say"><b>キーを連打！</b><span>あと <i></i> 回</span></p>`
+      : `<div class="door l">${nioSvg(false)}<b class="un"><ruby>吽<rt>うん</rt></ruby>！</b></div><div class="door r">${nioSvg(true)}<b><ruby>阿<rt>あ</rt></ruby>！</b></div>
+         <p class="gate-say"><b>「うん」と打て！</b><span>${[...NJ_RULES.aunKeys].map((c) => `<kbd>${c}</kbd>`).join('')}</span></p>`;
+  card.appendChild(el);
+  drawGate(card, gate);
+}
+
+/** 進みぐあいをかく（岩＝のこりの回数とひび／門＝打てた字） */
+export function drawGate(card, gate) {
+  const el = gateEl(card, gate.id);
+  if (!el) return;
+  if (gate.id === 'ooiwa') {
+    const hit = NJ_RULES.ooiwaKeys - gate.left;
+    el.querySelector('.gate-say i').textContent = gate.left;
+    el.querySelectorAll('.half').forEach((h) => h.querySelectorAll('.ck').forEach((c, i) => c.classList.toggle('on', i < hit)));
+    if (hit) replay(el, 'hit');
+  } else {
+    el.querySelectorAll('kbd').forEach((k, i) => {
+      k.classList.toggle('done', i < gate.typed.length);
+      k.classList.toggle('next', i === gate.typed.length);
+    });
+  }
+}
+
+/** ちがうキー：門がガタッとゆれるだけ */
+export const shakeGate = (card, gate) => replay(gateEl(card, gate.id), 'hit');
+
+/** 岩がわれる・門があく */
+export function openGate(card, gate) {
+  const el = gateEl(card, gate.id);
+  if (!el) return;
+  el.classList.add('open');
+  setTimeout(() => el.remove(), 420);
+}
+
+export const hideGates = (card) => card.querySelectorAll('.gate').forEach((el) => el.remove());
+
+function replay(el, cls) {
+  if (!el) return;
+  el.classList.remove(cls);
+  void el.offsetWidth;
+  el.classList.add(cls);
+}
+
 /** 口寄せのたまご：生まれた動物が手伝いに出てくる */
 export function showPet(card, kind, text) {
   card.querySelector('.pet-help')?.remove();
