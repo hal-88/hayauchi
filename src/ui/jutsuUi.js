@@ -183,7 +183,12 @@ export function drawGate(card, gate) {
   if (gate.id === 'ooiwa') {
     const hit = NJ_RULES.ooiwaKeys - gate.left;
     el.querySelector('.gate-say i').textContent = gate.left;
-    el.querySelectorAll('.half').forEach((h) => h.querySelectorAll('.ck').forEach((c, i) => c.classList.toggle('on', i < hit)));
+    // ひびは7本。たたく回数が少なくても、われる1つ前に ぜんぶ入るようにする（4回なら 3本→5本→7本）
+    el.querySelectorAll('.half').forEach((h) => {
+      const cks = h.querySelectorAll('.ck');
+      const shown = Math.ceil((hit * cks.length) / Math.max(1, NJ_RULES.ooiwaKeys - 1));
+      cks.forEach((c, i) => c.classList.toggle('on', i < shown));
+    });
     if (hit) replay(el, 'hit');
   } else {
     el.querySelectorAll('kbd').forEach((k, i) => {

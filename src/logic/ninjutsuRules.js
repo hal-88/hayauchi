@@ -20,7 +20,7 @@ export const NJ_RULES = {
   kakurenboMs: 4000, // かくれんぼ：相手ぜんいんの ことばが 4秒間 出たり かくれたり（出かくれの間かくは style.css の @keyframes kakurenbo）
   nekoMs: 2600, // 忍びネコ：ネコが横切り終わるまで（動きは style.css の nekoWalk）
   nozokiMs: 3000, // のぞき穴：つぎに打つ2文字しか見えない時間
-  ooiwaKeys: 8, // 大岩：こわすまでに たたく回数（どのキーでもよい）
+  ooiwaKeys: 4, // 大岩：こわすまでに たたく回数（どのキーでもよい）。2026-12-26 ゆぐ：iPad でためして 8回→4回
   aunKeys: 'un', // 阿吽：門をあけることば（「うん」）
   gateGraceMs: 600, // 大岩・阿吽：あいたすぐあとは、いきおいで打ちすぎたキーを ミスにしない
   aunExtraMs: 250, // 阿吽：「unn」と打つ子もいるので、あいてからこの時間の n は1回だけ すてる

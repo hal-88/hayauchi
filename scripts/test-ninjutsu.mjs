@@ -142,16 +142,16 @@ eq('番号（id）がかぶっていない', new Set(NINJUTSU.map((j) => j.id)).
 {
   const keys = (gates, s) => [...s].map((c) => gateKey(gates, c));
   let g = addGate([], 'ooiwa');
-  eq('大岩：どのキーでも8回でこわれる', [keys(g, 'aaZ-qkk').join(), gateKey(g, 'a'), g.length], ['hit,hit,hit,hit,hit,hit,hit', 'open', 0]);
+  eq('大岩：どのキーでも4回でこわれる', [keys(g, 'aZ-').join(), gateKey(g, 'k'), g.length], ['hit,hit,hit', 'open', 0]);
   g = addGate([], 'aun');
   eq('阿吽：ちがうキーでは進まない', [keys(g, 'naux').join(), g[0].typed], ['miss,miss,hit,miss', 'u']);
   eq('阿吽：つづきから打てばあく', [gateKey(g, 'N'), g.length], ['open', 0]); // 大文字でもよい
   g = addGate(addGate([], 'aun'), 'ooiwa');
   eq('2つ重なったら大岩が先', g.map((x) => x.id), ['ooiwa', 'aun']);
-  eq('岩をこわしてから門', [keys(g, 'uuuuuuuu').at(-1), g[0].id, g[0].typed, keys(g, 'un').join()], ['open', 'aun', '', 'hit,open']);
+  eq('岩をこわしてから門', [keys(g, 'uuuu').at(-1), g[0].id, g[0].typed, keys(g, 'un').join()], ['open', 'aun', '', 'hit,open']);
   g = addGate([], 'aun');
   gateKey(g, 'u');
-  eq('門のとちゅうに岩がおくれて来ても、打てた分はのこる', addGate(g, 'ooiwa').map((x) => x.typed ?? x.left), [8, 'u']);
+  eq('門のとちゅうに岩がおくれて来ても、打てた分はのこる', addGate(g, 'ooiwa').map((x) => x.typed ?? x.left), [4, 'u']);
   eq('じゃま物は2つだけ', NINJUTSU.filter((j) => isGate(j.id)).map((j) => j.id), ['ooiwa', 'aun']);
   for (const id of ['ooiwa', 'aun']) {
     const e = eff(act('A', id, 100));
